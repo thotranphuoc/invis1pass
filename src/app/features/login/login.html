@@ -1,0 +1,44 @@
+<div class="ip-auth auth-container">
+  <div class="ip-auth-bg" aria-hidden="true"></div>
+  <div class="ip-auth-card card">
+    <h1 class="ip-auth-title">{{ 'app.name' | translate }}</h1>
+    <p class="ip-auth-tagline">{{ 'app.tagline' | translate }}</p>
+
+    <form (ngSubmit)="submit()" class="ip-auth-form form">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'auth.email' | translate }}</mat-label>
+        <input
+          matInput
+          type="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          name="email"
+          autocomplete="email"
+        />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'auth.password' | translate }}</mat-label>
+        <input
+          matInput
+          [type]="'password'"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          name="password"
+          autocomplete="current-password"
+        />
+      </mat-form-field>
+      @if (error()) {
+        <p class="error">{{ error() | translate }}</p>
+      }
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
+        {{ 'login.signIn' | translate }}
+      </button>
+    </form>
+
+    <div class="ip-auth-links links">
+      <a mat-button routerLink="/forgot-password">{{ 'auth.forgotPassword' | translate }}</a>
+      <span class="divider">·</span>
+      <a mat-button routerLink="/signup">{{ 'auth.signUp' | translate }}</a>
+    </div>
+  </div>
+</div>

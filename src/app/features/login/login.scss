@@ -1,0 +1,31 @@
+.auth-container {
+  .form {
+    mat-form-field {
+      width: 100%;
+    }
+    .error {
+      color: var(--ml-error);
+      margin: 0;
+      font-size: var(--ml-text-sm);
+      padding: 0.5rem 0;
+    }
+    button[type='submit'] {
+      margin-top: 0.25rem;
+      border-radius: var(--ml-radius);
+    }
+  }
+  .links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    a {
+      font-weight: var(--ml-weight-medium);
+    }
+    .divider {
+      color: var(--ml-text-muted);
+      user-select: none;
+    }
+  }
+}

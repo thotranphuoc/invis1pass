@@ -1,0 +1,50 @@
+<div class="ip-auth passcode-container">
+  <div class="ip-auth-bg" aria-hidden="true"></div>
+  <div class="ip-auth-card card">
+    @if (userEmail) {
+      <p class="signed-in ip-auth-tagline">{{ 'passcode.signedInAs' | translate: { email: userEmail } }}</p>
+    }
+    <h1 class="ip-auth-title">{{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}</h1>
+    <form (ngSubmit)="submit()" class="ip-auth-form form">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'passcode.hint' | translate }}</mat-label>
+        <input
+          matInput
+          type="password"
+          inputmode="numeric"
+          maxlength="8"
+          [ngModel]="passcode()"
+          (ngModelChange)="passcode.set($event)"
+          name="passcode"
+          autocomplete="off"
+        />
+      </mat-form-field>
+      @if (isCreating()) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'passcode.confirm' | translate }}</mat-label>
+          <input
+            matInput
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            [ngModel]="confirmPasscode()"
+            (ngModelChange)="confirmPasscode.set($event)"
+            name="confirm"
+            autocomplete="off"
+          />
+        </mat-form-field>
+      }
+      @if (error()) {
+        <p class="error">{{ error() | translate }}</p>
+      }
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
+        {{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}
+      </button>
+    </form>
+    <div class="ip-auth-links sign-out-wrap">
+      <button mat-button (click)="signOut()">
+        {{ 'passcode.signOutAndUseAnother' | translate }}
+      </button>
+    </div>
+  </div>
+</div>

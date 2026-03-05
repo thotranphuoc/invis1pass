@@ -1,0 +1,18 @@
+{
+  "name": "InvisiPass",
+  "short_name": "InvisiPass",
+  "description": "Zero-knowledge password manager",
+  "theme_color": "#1976d2",
+  "background_color": "#fafafa",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon",
+      "purpose": "any"
+    }
+  ]
+}

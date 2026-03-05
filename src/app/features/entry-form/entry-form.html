@@ -1,0 +1,66 @@
+<div class="form-container">
+  <div class="card ml-card">
+    <h1 class="page-header">{{ isEdit() ? ('entry.edit' | translate) : ('vault.addEntry' | translate) }}</h1>
+    <form (ngSubmit)="save()" class="form">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.title' | translate }}</mat-label>
+      <input matInput [ngModel]="title()" (ngModelChange)="title.set($event)" name="title" required />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.url' | translate }}</mat-label>
+      <input matInput [ngModel]="url()" (ngModelChange)="url.set($event)" name="url" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.folder' | translate }}</mat-label>
+      <mat-select [ngModel]="folderId()" (ngModelChange)="folderId.set($event)" name="folderId">
+        <mat-option [value]="undefined">—</mat-option>
+        @for (f of folders(); track f.id) {
+          <mat-option [value]="f.id">{{ f.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.tags' | translate }}</mat-label>
+      <input matInput [ngModel]="tags()" (ngModelChange)="tags.set($event)" name="tags" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.username' | translate }}</mat-label>
+      <input matInput [ngModel]="username()" (ngModelChange)="username.set($event)" name="username" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.password' | translate }}</mat-label>
+      <input
+        matInput
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+        name="password"
+        [type]="'password'"
+      />
+      <button mat-icon-button matSuffix type="button" (click)="generatePassword()" [matTooltip]="'entry.generate' | translate">
+        <mat-icon>key</mat-icon>
+      </button>
+    </mat-form-field>
+    <div class="row">
+      <button mat-stroked-button type="button" (click)="checkBreach()">
+        {{ 'entry.breachCheck' | translate }}
+      </button>
+      @if (breachStatus() === 'checking') {
+        <span>{{ 'entry.breachChecking' | translate }}</span>
+      } @else if (breachStatus() === 'breached') {
+        <span class="breach-warn">{{ 'entry.breachFound' | translate }}</span>
+      } @else if (breachStatus() === 'ok') {
+        <span class="breach-ok">{{ 'entry.breachOk' | translate }}</span>
+      }
+    </div>
+    <div class="actions">
+      <button mat-button type="button" (click)="back()">{{ 'common.back' | translate }}</button>
+      <button mat-flat-button color="primary" type="submit">{{ 'entry.save' | translate }}</button>
+      @if (isEdit()) {
+        <button mat-flat-button color="warn" type="button" (click)="deleteEntry()">
+          {{ 'entry.delete' | translate }}
+        </button>
+      }
+    </div>
+  </form>
+  </div>
+</div>

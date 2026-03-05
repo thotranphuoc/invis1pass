@@ -1,0 +1,51 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--ml-bg);
+}
+
+.form-container {
+  padding: 1.5rem 1rem 2rem;
+  max-width: 32rem;
+  margin: 0 auto;
+
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    mat-form-field {
+      width: 100%;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: var(--ml-text-sm);
+      font-weight: var(--ml-weight-medium);
+
+      .breach-warn {
+        color: var(--ml-error);
+      }
+
+      .breach-ok {
+        color: var(--ml-primary);
+      }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding-top: 0.5rem;
+
+      button {
+        font-weight: var(--ml-weight-semibold);
+        border-radius: var(--ml-radius);
+      }
+    }
+  }
+}

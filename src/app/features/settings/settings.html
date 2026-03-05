@@ -1,0 +1,136 @@
+<div class="settings-container">
+  <div class="card ml-card">
+    <a mat-button routerLink="/dashboard" class="back-link">
+      <mat-icon>arrow_back</mat-icon>
+      {{ 'common.back' | translate }}
+    </a>
+    <h1 class="page-header">{{ 'settings.title' | translate }}</h1>
+
+    <section class="section">
+      <h2>{{ 'settings.autoLock' | translate }}</h2>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'settings.autoLockHint' | translate }}</mat-label>
+        <mat-select [ngModel]="autoLock()" (ngModelChange)="setAutoLock($event)">
+          <mat-option [value]="0">{{ 'common.never' | translate }}</mat-option>
+          @for (m of autoLockOptions; track m) {
+            @if (m > 0) {
+              <mat-option [value]="m">{{ m }} {{ 'common.minutes' | translate }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.language' | translate }}</h2>
+      <mat-form-field appearance="outline">
+        <mat-select [ngModel]="lang()" (ngModelChange)="setLang($event)">
+          <mat-option value="en">English</mat-option>
+          <mat-option value="vi">Tiếng Việt</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.theme' | translate }}</h2>
+      <mat-slide-toggle [checked]="theme() === 'dark'" (change)="setTheme($event.checked ? 'dark' : 'light')">
+        {{ theme() === 'dark' ? ('settings.dark' | translate) : ('settings.light' | translate) }}
+      </mat-slide-toggle>
+    </section>
+
+<section class="section">
+      <h2>{{ 'settings.accentColor' | translate }}</h2>
+      <div class="accent-options">
+        @for (a of accentOptions; track a) {
+          <button
+            mat-button
+            type="button"
+            class="accent-option"
+            [class.selected]="accent() === a"
+            (click)="setAccent(a)"
+          >
+            <span class="accent-swatch" [attr.data-accent]="a"></span>
+          </button>
+        }
+        <div class="accent-option accent-option--custom" [class.selected]="accent() === 'custom'">
+          <label class="accent-option-label" [attr.for]="customColorId">
+            <input
+              [id]="customColorId"
+              type="color"
+              class="accent-swatch accent-swatch--custom"
+              [value]="customAccentHex()"
+              (input)="onCustomColorChange($event)"
+            />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.categories' | translate }}</h2>
+      <div class="folder-add">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'settings.folderName' | translate }}</mat-label>
+          <input matInput [ngModel]="newFolderName()" (ngModelChange)="newFolderName.set($event)" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" (click)="addFolder()">{{ 'settings.addFolder' | translate }}</button>
+      </div>
+      <mat-action-list class="folder-list">
+        @for (f of folders(); track f.id) {
+          <mat-list-item>
+            <span matListItemTitle>{{ f.name }}</span>
+            <button mat-icon-button matListItemMeta (click)="deleteFolder(f.id); $event.stopPropagation()"><mat-icon>delete</mat-icon></button>
+          </mat-list-item>
+        }
+      </mat-action-list>
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.changePasscode' | translate }}</h2>
+      <form (ngSubmit)="changePasscodeSubmit()" class="passcode-form">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'settings.currentPasscode' | translate }}</mat-label>
+          <input matInput type="password" inputmode="numeric" maxlength="8" [ngModel]="changePasscodeCurrent()" (ngModelChange)="changePasscodeCurrent.set($event)" name="cur" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'settings.newPasscode' | translate }}</mat-label>
+          <input matInput type="password" inputmode="numeric" maxlength="8" [ngModel]="changePasscodeNew()" (ngModelChange)="changePasscodeNew.set($event)" name="new" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'settings.confirmNewPasscode' | translate }}</mat-label>
+          <input matInput type="password" inputmode="numeric" maxlength="8" [ngModel]="changePasscodeConfirm()" (ngModelChange)="changePasscodeConfirm.set($event)" name="conf" />
+        </mat-form-field>
+        @if (changePasscodeError()) {
+          <p class="error">{{ changePasscodeError() | translate }}</p>
+        }
+        <button mat-flat-button color="primary" type="submit">{{ 'settings.updatePasscode' | translate }}</button>
+      </form>
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.backupRestore' | translate }}</h2>
+      <div class="backup-actions">
+        <button mat-stroked-button (click)="exportVault()">{{ 'settings.exportVault' | translate }}</button>
+        <button mat-stroked-button (click)="importVaultInput.click()">{{ 'settings.importVault' | translate }}</button>
+        <input #importVaultInput type="file" accept=".json" (change)="onImportVaultFile($event)" hidden />
+        <button mat-stroked-button (click)="exportCsvTemplate()">{{ 'settings.exportCsvTemplate' | translate }}</button>
+        <button mat-stroked-button (click)="importCsvInput.click()">{{ 'settings.importFromCsv' | translate }}</button>
+        <input #importCsvInput type="file" accept=".csv" (change)="onImportCsvFile($event)" hidden />
+      </div>
+      @if (importCsvResult()) {
+        <p class="import-result">{{ importCsvResult() }}</p>
+      }
+    </section>
+
+    <section class="section">
+      <h2>{{ 'settings.account' | translate }}</h2>
+      <button mat-flat-button color="primary" (click)="signOut()">{{ 'settings.signOut' | translate }}</button>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <a mat-button routerLink="/security">{{ 'settings.howItWorks' | translate }}</a>
+    <a mat-button routerLink="/privacy">{{ 'settings.privacyPolicy' | translate }}</a>
+    <a mat-button routerLink="/terms">{{ 'settings.termsOfService' | translate }}</a>
+  </footer>
+</div>

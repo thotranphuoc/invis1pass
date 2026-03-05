@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--ml-bg);
+}
+
+.page {
+  padding: 2rem 1rem 2.5rem;
+  max-width: 42rem;
+  margin: 0 auto;
+
+  p {
+    margin: 0 0 1rem;
+    line-height: 1.6;
+    color: var(--ml-text-muted);
+    font-size: var(--ml-text-base);
+  }
+
+  .links {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ml-border-light);
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    a[mat-button] {
+      margin: 0;
+      font-weight: var(--ml-weight-semibold);
+      color: var(--ml-primary);
+    }
+  }
+}

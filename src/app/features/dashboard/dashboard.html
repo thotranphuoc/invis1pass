@@ -1,0 +1,90 @@
+<header class="ml-toolbar" role="banner">
+  <a routerLink="/dashboard" class="ml-toolbar-logo">{{ 'app.name' | translate }}</a>
+  <span class="spacer"></span>
+  <nav class="ml-toolbar-nav ml-toolbar-nav-desktop">
+    <a mat-button routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'vault.title' | translate }}</a>
+    <a mat-button routerLink="/settings" routerLinkActive="active">{{ 'settings.title' | translate }}</a>
+  </nav>
+  @if (userEmail) {
+    <span class="email">{{ userEmail }}</span>
+  }
+  <button mat-icon-button [matMenuTriggerFor]="menu">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item (click)="signOut()">{{ 'settings.signOut' | translate }}</button>
+  </mat-menu>
+</header>
+
+<nav class="ml-bottom-nav" aria-label="Bottom navigation">
+  <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+    <mat-icon>folder</mat-icon>
+    <span>{{ 'vault.title' | translate }}</span>
+  </a>
+  <a routerLink="/vault/new">
+    <mat-icon>add</mat-icon>
+    <span>{{ 'vault.addEntry' | translate }}</span>
+  </a>
+  <a routerLink="/settings" routerLinkActive="active">
+    <mat-icon>settings</mat-icon>
+    <span>{{ 'settings.title' | translate }}</span>
+  </a>
+</nav>
+
+<div class="ml-content">
+  <div class="ml-content-inner">
+  <div class="toolbar ml-card">
+    <mat-form-field appearance="outline" class="search">
+      <mat-label>{{ 'vault.searchPlaceholder' | translate }}</mat-label>
+      <input matInput [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="filter">
+      <mat-label>{{ 'vault.filterAll' | translate }}</mat-label>
+      <mat-select [ngModel]="folderFilter()" (ngModelChange)="folderFilter.set($event)">
+        <mat-option value="">{{ 'vault.filterAll' | translate }}</mat-option>
+        @for (f of folders(); track f.id) {
+          <mat-option [value]="f.id">{{ f.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button color="primary" (click)="goToNew()">
+      {{ 'vault.addEntry' | translate }}
+    </button>
+  </div>
+
+  @if (filteredEntries().length === 0) {
+    <div class="empty ml-card">
+      <p>{{ 'vault.noPasswords' | translate }}</p>
+      <button mat-flat-button color="primary" (click)="goToNew()">
+        {{ 'vault.addEntry' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div class="entry-list">
+      @for (entry of filteredEntries(); track entry.id) {
+        <div class="entry-card ml-card">
+          <div class="entry-main">
+            <span class="title">{{ entry.title }}</span>
+            <span class="meta">{{ entry.username }} · {{ getFolderName(entry.folderId) }}</span>
+            <span class="password">{{ revealedId() === entry.id ? entry.password : '••••••••' }}</span>
+          </div>
+          <div class="entry-actions">
+            <button mat-icon-button (click)="copyPassword(entry)" [matTooltip]="'vault.copyPassword' | translate">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+            <button mat-icon-button (click)="toggleReveal(entry)">
+              <mat-icon>{{ revealedId() === entry.id ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            <button mat-icon-button (click)="goToEdit(entry.id)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button (click)="deleteEntry(entry)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+  </div>
+</div>

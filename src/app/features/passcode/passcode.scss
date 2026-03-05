@@ -1,0 +1,30 @@
+.passcode-container {
+  .signed-in {
+    margin: 0 0 0.5rem;
+    font-size: var(--ml-text-sm);
+    color: var(--ml-text-muted);
+    text-align: center;
+  }
+  .form {
+    mat-form-field {
+      width: 100%;
+    }
+    .error {
+      color: var(--ml-error);
+      margin: 0;
+      padding: 0.5rem 0;
+      font-size: var(--ml-text-sm);
+    }
+    button[type='submit'] {
+      margin-top: 0.25rem;
+      border-radius: var(--ml-radius);
+    }
+  }
+  .sign-out-wrap {
+    text-align: center;
+    button {
+      color: var(--ml-text-muted);
+      font-weight: var(--ml-weight-medium);
+    }
+  }
+}
