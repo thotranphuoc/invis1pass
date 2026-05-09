@@ -12,7 +12,10 @@
     <mat-icon>account_circle</mat-icon>
   </button>
   <mat-menu #menu="matMenu">
-    <button mat-menu-item (click)="signOut()">{{ 'settings.signOut' | translate }}</button>
+    <button mat-menu-item (click)="signOut()">
+      <mat-icon>logout</mat-icon>
+      {{ 'settings.signOut' | translate }}
+    </button>
   </mat-menu>
 </header>
 

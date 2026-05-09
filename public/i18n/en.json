@@ -30,7 +30,10 @@
     "passwordUpdated": "Password updated successfully.",
     "redirecting": "Redirecting…",
     "resetError": "Something went wrong. Try again.",
-    "error": "Invalid email or password."
+    "error": "Invalid email or password.",
+    "emailNotConfirmed": "Please confirm your email before signing in.",
+    "emailTaken": "An account with this email already exists.",
+    "rateLimited": "Too many attempts. Please wait a moment and try again."
   },
   "passcode": {
     "title": "Enter passcode",
@@ -50,6 +53,7 @@
     "filterAll": "All categories",
     "searchPlaceholder": "Search by title, URL, username",
     "copyPassword": "Copy password",
+    "copied": "Copied!",
     "showPassword": "Show",
     "hidePassword": "Hide",
     "edit": "Edit",
@@ -71,7 +75,13 @@
     "save": "Save",
     "delete": "Delete",
     "deleteConfirm": "Delete this entry?",
-    "breachChecking": "Checking…"
+    "generateLength": "Length",
+    "strengthWeak": "Weak",
+    "strengthFair": "Fair",
+    "strengthStrong": "Strong",
+    "strengthVeryStrong": "Very strong",
+    "breachChecking": "Checking…",
+    "saveError": "Could not save vault. Check your connection and try again."
   },
   "settings": {
     "title": "Settings",

@@ -7,8 +7,8 @@ const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll'];
 @Injectable({ providedIn: 'root' })
 export class ActivityService {
   private readonly platformId = inject(PLATFORM_ID);
-  private lastActivity = 0;
   private timeoutId: ReturnType<typeof setTimeout> | null = null;
+  private activityHandler: (() => void) | null = null;
 
   /** Emits when auto-lock should trigger (after N minutes idle). */
   readonly lockRequested = new Subject<void>();
@@ -16,18 +16,25 @@ export class ActivityService {
   /** Call from app to start tracking. Pass getter for minutes from settings. */
   startTracking(getAutoLockMinutes: () => number): void {
     if (!isPlatformBrowser(this.platformId)) return;
-    this.recordActivity();
+    this.stopTracking();
+    this.activityHandler = () => this.scheduleLock(getAutoLockMinutes());
     ACTIVITY_EVENTS.forEach((ev) =>
-      document.addEventListener(ev, () => {
-        this.recordActivity();
-        this.scheduleLock(getAutoLockMinutes());
-      })
+      document.addEventListener(ev, this.activityHandler!)
     );
     this.scheduleLock(getAutoLockMinutes());
   }
 
-  private recordActivity(): void {
-    this.lastActivity = Date.now();
+  stopTracking(): void {
+    if (this.activityHandler) {
+      ACTIVITY_EVENTS.forEach((ev) =>
+        document.removeEventListener(ev, this.activityHandler!)
+      );
+      this.activityHandler = null;
+    }
+    if (this.timeoutId) {
+      clearTimeout(this.timeoutId);
+      this.timeoutId = null;
+    }
   }
 
   private scheduleLock(minutes: number): void {

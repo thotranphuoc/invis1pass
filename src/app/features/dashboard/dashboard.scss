@@ -29,8 +29,19 @@
     font-weight: var(--ml-weight-medium);
   }
 
-  button[mat-icon-button] {
+  .mat-mdc-icon-button {
     color: var(--ml-text-muted);
+
+    // Toolbar icons should be standard 24px, not the smaller 20px global override
+    .mat-icon {
+      font-size: 1.5rem;
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    &:hover {
+      color: var(--ml-text);
+    }
   }
 }
 
@@ -40,6 +51,12 @@
   gap: 0.75rem 1rem;
   margin-bottom: 1.5rem;
   align-items: center;
+
+  // Disable lift on hover for the filter toolbar card
+  &.ml-card:hover {
+    transform: none;
+    box-shadow: var(--ml-shadow);
+  }
 
   .search {
     flex: 1 1 14rem;
@@ -149,27 +166,12 @@
     gap: 0.25rem;
     flex-shrink: 0;
 
-    button {
-      width: 40px;
-      height: 40px;
-      padding: 0;
+    .mat-mdc-icon-button {
       color: var(--ml-text-muted);
-      transition: color var(--ml-transition-fast);
 
       &:hover {
         color: var(--ml-primary);
       }
-
-      .mat-icon {
-        font-size: var(--ml-icon-md);
-        width: var(--ml-icon-md);
-        height: var(--ml-icon-md);
-        line-height: var(--ml-icon-md);
-      }
-    }
-
-    .mat-mdc-icon-button:hover .mat-icon {
-      color: inherit;
     }
   }
 }

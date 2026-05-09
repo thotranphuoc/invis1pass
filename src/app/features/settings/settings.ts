@@ -26,6 +26,7 @@ import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.compo
 import { PromptDialogComponent } from '../../shared/dialog/prompt-dialog.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-settings',
@@ -107,16 +108,17 @@ export class Settings {
   }
 
   async deleteFolder(id: string): Promise<void> {
-    const confirmed = await this.dialog
-      .open(ConfirmDialogComponent, {
-        data: {
-          title: this.i18n.translate('common.confirm'),
-          message: this.i18n.translate('settings.deleteFolderConfirm'),
-          warn: true,
-        },
-      })
-      .afterClosed()
-      .toPromise();
+    const confirmed = await firstValueFrom(
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          data: {
+            title: this.i18n.translate('common.confirm'),
+            message: this.i18n.translate('settings.deleteFolderConfirm'),
+            warn: true,
+          },
+        })
+        .afterClosed()
+    );
     if (!confirmed) return;
     await this.vault.deleteFolder(id);
   }
@@ -162,26 +164,57 @@ export class Settings {
   }
 
   async importVault(file: File): Promise<void> {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    if (!data.salt || !data.encrypted || !data.iv) return;
-    const pass = await this.dialog
-      .open(PromptDialogComponent, {
-        data: {
-          title: this.i18n.translate('settings.importVault'),
-          message: this.i18n.translate('settings.importPasscodePrompt'),
-          label: this.i18n.translate('passcode.hint'),
-          inputType: 'password',
-        },
-      })
-      .afterClosed()
-      .toPromise();
+    let data: { salt?: unknown; encrypted?: unknown; iv?: unknown };
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      this.importCsvResult.set(this.i18n.translate('settings.importInvalidFile'));
+      return;
+    }
+    if (typeof data.salt !== 'string' || typeof data.encrypted !== 'string' || typeof data.iv !== 'string') {
+      this.importCsvResult.set(this.i18n.translate('settings.importInvalidFile'));
+      return;
+    }
+    let pass: string | null;
+    try {
+      pass = await firstValueFrom(
+        this.dialog
+          .open(PromptDialogComponent, {
+            data: {
+              title: this.i18n.translate('settings.importVault'),
+              message: this.i18n.translate('settings.importPasscodePrompt'),
+              label: this.i18n.translate('passcode.hint'),
+              inputType: 'password',
+            },
+          })
+          .afterClosed()
+      );
+    } catch {
+      return;
+    }
     if (!pass) return;
-    const key = await this.encryption.deriveKey(pass, data.salt);
-    const plain = await this.encryption.decrypt(data.encrypted, data.iv, key);
-    const payload: VaultPayload = JSON.parse(plain);
-    if (!payload.entries || !payload.folders) return;
-    await this.vault.mergePayload(payload);
+    let payload: VaultPayload;
+    try {
+      const key = await this.encryption.deriveKey(pass, data.salt);
+      const plain = await this.encryption.decrypt(data.encrypted, data.iv, key);
+      payload = JSON.parse(plain);
+    } catch {
+      this.importCsvResult.set(this.i18n.translate('passcode.invalid'));
+      return;
+    }
+    if (!Array.isArray(payload.entries) || !Array.isArray(payload.folders)) {
+      this.importCsvResult.set(this.i18n.translate('settings.importInvalidFile'));
+      return;
+    }
+    // Validate each entry has the minimum required fields
+    const validEntries = payload.entries.filter(
+      (e) => e && typeof e.id === 'string' && typeof e.title === 'string' && typeof e.password === 'string'
+    );
+    const validFolders = payload.folders.filter(
+      (f) => f && typeof f.id === 'string' && typeof f.name === 'string'
+    );
+    await this.vault.mergePayload({ entries: validEntries, folders: validFolders });
+    this.importCsvResult.set(this.i18n.translate('settings.importVaultSuccess'));
   }
 
   exportCsvTemplate(): void {
@@ -196,6 +229,10 @@ export class Settings {
   }
 
   async importCsv(file: File): Promise<void> {
+    if (file.size > 5 * 1024 * 1024) {
+      this.importCsvResult.set('File too large (max 5 MB).');
+      return;
+    }
     const text = await file.text();
     const lines = text.split(/\r?\n/).filter((l) => l.trim());
     let imported = 0;
@@ -211,7 +248,7 @@ export class Settings {
       this.importCsvResult.set('Invalid CSV: need title, username, password columns.');
       return;
     }
-    const folderNames = this.folders().map((f) => f.name.toLowerCase());
+    const currentFolders = this.folders();
     for (let i = 1; i < lines.length; i++) {
       const cells = this.parseCsvLine(lines[i]!);
       if (cells[0]?.trim().startsWith('#')) {
@@ -229,20 +266,16 @@ export class Settings {
       const categoryName = (cells[catIdx] ?? '').trim();
       let folderId: string | undefined;
       if (categoryName) {
-        const match = this.folders().find(
+        folderId = currentFolders.find(
           (f) => f.name.toLowerCase() === categoryName.toLowerCase()
-        );
-        folderId = match?.id;
+        )?.id;
       }
-      await this.vault.addEntry({
-        title,
-        url,
-        username,
-        password,
-        folderId,
-        tags: [],
-      });
-      imported++;
+      try {
+        await this.vault.addEntry({ title, url, username, password, folderId, tags: [] });
+        imported++;
+      } catch {
+        errors++;
+      }
     }
     this.importCsvResult.set(`Imported: ${imported}, skipped: ${skipped}, errors: ${errors}`);
   }
@@ -254,8 +287,14 @@ export class Settings {
     for (let i = 0; i < line.length; i++) {
       const c = line[i];
       if (c === '"') {
-        inQuotes = !inQuotes;
-      } else if ((c === ',' && !inQuotes) || c === undefined) {
+        if (inQuotes && line[i + 1] === '"') {
+          // RFC 4180: "" inside quoted field → literal "
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (c === ',' && !inQuotes) {
         out.push(cur);
         cur = '';
       } else {

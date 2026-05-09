@@ -45,5 +45,5 @@ export const routes: Routes = [
     path: 'terms',
     loadComponent: () => import('./features/static/terms/terms').then((m) => m.Terms),
   },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: 'login' },
 ];

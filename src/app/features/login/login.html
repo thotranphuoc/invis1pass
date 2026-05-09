@@ -20,12 +20,15 @@
         <mat-label>{{ 'auth.password' | translate }}</mat-label>
         <input
           matInput
-          [type]="'password'"
+          [type]="showPassword() ? 'text' : 'password'"
           [ngModel]="password()"
           (ngModelChange)="password.set($event)"
           name="password"
           autocomplete="current-password"
         />
+        <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="(showPassword() ? 'vault.hidePassword' : 'vault.showPassword') | translate">
+          <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
       </mat-form-field>
       @if (error()) {
         <p class="error">{{ error() | translate }}</p>

@@ -4,6 +4,9 @@
     @if (userEmail) {
       <p class="signed-in ip-auth-tagline">{{ 'passcode.signedInAs' | translate: { email: userEmail } }}</p>
     }
+    @if (hasVault() === null) {
+      <p class="ip-auth-tagline">{{ 'common.loading' | translate }}</p>
+    }
     <h1 class="ip-auth-title">{{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}</h1>
     <form (ngSubmit)="submit()" class="ip-auth-form form">
       <mat-form-field appearance="outline">
@@ -37,7 +40,7 @@
       @if (error()) {
         <p class="error">{{ error() | translate }}</p>
       }
-      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading() || hasVault() === null">
         {{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}
       </button>
     </form>

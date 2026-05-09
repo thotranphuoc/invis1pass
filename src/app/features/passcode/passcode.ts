@@ -54,6 +54,8 @@ export class Passcode implements OnInit {
 
   async submit(): Promise<void> {
     this.error.set('');
+    // Block submission until we know whether the vault exists
+    if (this.hasVault() === null) return;
     const pass = this.passcode();
     const confirm = this.confirmPasscode();
     if (pass.length !== 8 || !/^\d{8}$/.test(pass)) {

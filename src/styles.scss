@@ -146,9 +146,12 @@ a:hover {
   font-feature-settings: 'liga' 1;
   -webkit-font-smoothing: antialiased;
 }
-/* Avatar toolbar: icon dùng màu chữ */
+/* Toolbar icon-button: màu + size chuẩn 24px (override global 20px) */
 .ml-toolbar .mat-mdc-icon-button .mat-icon {
   color: inherit;
+  font-size: 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 /* Bottom nav: icon dùng font Material Icons + màu kế thừa (muted / primary khi active) */
 .ml-bottom-nav .mat-icon {

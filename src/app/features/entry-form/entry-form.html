@@ -32,16 +32,46 @@
       <input
         matInput
         [ngModel]="password()"
-        (ngModelChange)="password.set($event)"
+        (ngModelChange)="password.set($event); breachStatus.set('idle')"
         name="password"
-        [type]="'password'"
+        [type]="showPassword() ? 'text' : 'password'"
       />
-      <button mat-icon-button matSuffix type="button" (click)="generatePassword()" [matTooltip]="'entry.generate' | translate">
-        <mat-icon>key</mat-icon>
+      <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())" [matTooltip]="(showPassword() ? 'vault.hidePassword' : 'vault.showPassword') | translate">
+        <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
       </button>
+      @if (password()) {
+        <button mat-icon-button matSuffix type="button" (click)="copyPassword()" [matTooltip]="(copied() ? 'vault.copied' : 'vault.copyPassword') | translate">
+          <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        </button>
+      }
     </mat-form-field>
+
+    @if (password()) {
+      <div class="strength-bar-wrap">
+        <div class="strength-bar">
+          <div class="strength-fill" [attr.data-score]="passwordStrength()"></div>
+        </div>
+        @if (strengthLabel()) {
+          <span class="strength-label" [attr.data-score]="passwordStrength()">{{ strengthLabel() | translate }}</span>
+        }
+      </div>
+    }
+
+    <div class="generate-section">
+      <div class="generate-length">
+        <span class="length-label">{{ 'entry.generateLength' | translate }}: <strong>{{ genLength() }}</strong></span>
+        <mat-slider min="8" max="64" step="1" class="length-slider">
+          <input matSliderThumb [ngModel]="genLength()" (ngModelChange)="genLength.set($event)" name="genLength" />
+        </mat-slider>
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="generatePassword()">
+        <mat-icon>key</mat-icon>
+        {{ 'entry.generate' | translate }}
+      </button>
+    </div>
+
     <div class="row">
-      <button mat-stroked-button type="button" (click)="checkBreach()">
+      <button mat-stroked-button type="button" (click)="checkBreach()" [disabled]="!password() || breachStatus() === 'checking'">
         {{ 'entry.breachCheck' | translate }}
       </button>
       @if (breachStatus() === 'checking') {

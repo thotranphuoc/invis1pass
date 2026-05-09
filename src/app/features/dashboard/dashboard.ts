@@ -4,12 +4,12 @@ import {
   inject,
   signal,
   computed,
+  effect,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
-import { ActivityService } from '../../core/services/activity.service';
-import { SettingsService } from '../../core/services/settings.service';
 import type { VaultEntry } from '../../core/models';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -20,6 +20,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.component';
 import { FormsModule } from '@angular/forms';
@@ -52,11 +53,10 @@ import { I18nService } from '../../core/services/i18n.service';
 export class Dashboard {
   private readonly auth = inject(AuthService);
   private readonly vault = inject(VaultStateService);
-  private readonly activity = inject(ActivityService);
-  private readonly settings = inject(SettingsService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
 
   readonly searchQuery = signal('');
   readonly folderFilter = signal<string>('');
@@ -64,6 +64,19 @@ export class Dashboard {
 
   readonly entries = this.vault.entries;
   readonly folders = this.vault.folders;
+  readonly saveError = this.vault.saveError;
+
+  constructor() {
+    effect(() => {
+      const err = this.saveError();
+      if (err) {
+        this.snackBar.open(this.i18n.translate(err), this.i18n.translate('common.ok'), {
+          duration: 5000,
+          panelClass: 'snack-error',
+        });
+      }
+    });
+  }
 
   readonly filteredEntries = computed(() => {
     const list = this.entries();
@@ -84,10 +97,6 @@ export class Dashboard {
     return result;
   });
 
-  constructor() {
-    this.activity.startTracking(() => this.settings.getAutoLockMinutes());
-  }
-
   get userEmail(): string | undefined {
     return this.auth.userEmail() ?? undefined;
   }
@@ -106,16 +115,17 @@ export class Dashboard {
   }
 
   async deleteEntry(entry: VaultEntry): Promise<void> {
-    const confirmed = await this.dialog
-      .open(ConfirmDialogComponent, {
-        data: {
-          title: this.i18n.translate('common.confirm'),
-          message: this.i18n.translate('vault.deleteConfirm'),
-          warn: true,
-        },
-      })
-      .afterClosed()
-      .toPromise();
+    const confirmed = await firstValueFrom(
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          data: {
+            title: this.i18n.translate('common.confirm'),
+            message: this.i18n.translate('vault.deleteConfirm'),
+            warn: true,
+          },
+        })
+        .afterClosed()
+    );
     if (!confirmed) return;
     await this.vault.deleteEntry(entry.id);
   }

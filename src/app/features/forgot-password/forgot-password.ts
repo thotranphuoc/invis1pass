@@ -41,7 +41,7 @@ export class ForgotPassword {
     try {
       const { error } = await this.auth.resetPasswordForEmail(e);
       if (error) {
-        this.error.set(error.message || 'auth.resetError');
+        this.error.set(error);
       } else {
         this.success.set(true);
       }

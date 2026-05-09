@@ -30,7 +30,10 @@
     "passwordUpdated": "Đã đổi mật khẩu thành công.",
     "redirecting": "Đang chuyển hướng…",
     "resetError": "Có lỗi xảy ra. Thử lại.",
-    "error": "Email hoặc mật khẩu không đúng."
+    "error": "Email hoặc mật khẩu không đúng.",
+    "emailNotConfirmed": "Vui lòng xác nhận email trước khi đăng nhập.",
+    "emailTaken": "Đã có tài khoản với email này.",
+    "rateLimited": "Quá nhiều lần thử. Vui lòng chờ một lúc rồi thử lại."
   },
   "passcode": {
     "title": "Nhập mã bảo vệ",
@@ -50,6 +53,7 @@
     "filterAll": "Tất cả danh mục",
     "searchPlaceholder": "Tìm theo tên, URL, tên đăng nhập",
     "copyPassword": "Sao chép mật khẩu",
+    "copied": "Đã sao chép!",
     "showPassword": "Hiện",
     "hidePassword": "Ẩn",
     "edit": "Sửa",
@@ -71,7 +75,13 @@
     "save": "Lưu",
     "delete": "Xóa",
     "deleteConfirm": "Xóa mục này?",
-    "breachChecking": "Đang kiểm tra…"
+    "generateLength": "Độ dài",
+    "strengthWeak": "Yếu",
+    "strengthFair": "Trung bình",
+    "strengthStrong": "Mạnh",
+    "strengthVeryStrong": "Rất mạnh",
+    "breachChecking": "Đang kiểm tra…",
+    "saveError": "Không thể lưu kho. Kiểm tra kết nối và thử lại."
   },
   "settings": {
     "title": "Cài đặt",

@@ -4,6 +4,7 @@ import { DEFAULT_FOLDERS } from '../models';
 import { EncryptionService } from './encryption.service';
 import { VaultApiService } from './vault-api.service';
 import { AuthService } from './auth.service';
+import { ErrorLogService } from './error-log.service';
 
 @Injectable({ providedIn: 'root' })
 export class VaultStateService {
@@ -14,11 +15,13 @@ export class VaultStateService {
   readonly isUnlocked = computed(() => !!this.key());
   readonly entries = computed(() => this.payload()?.entries ?? []);
   readonly folders = computed(() => this.payload()?.folders ?? []);
+  readonly saveError = signal<string | null>(null);
 
   constructor(
     private readonly encryption: EncryptionService,
     private readonly vaultApi: VaultApiService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly errorLog: ErrorLogService
   ) {}
 
   async unlock(passcode: string): Promise<void> {
@@ -69,8 +72,14 @@ export class VaultStateService {
     const s = this.currentSalt;
     const uid = this.auth.user()?.id;
     if (!k || !p || !s || !uid) return;
-    const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(p), k);
-    await this.vaultApi.upsertVault(uid, { salt: s, encrypted, iv });
+    try {
+      const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(p), k);
+      await this.vaultApi.upsertVault(uid, { salt: s, encrypted, iv });
+      this.saveError.set(null);
+    } catch (err) {
+      this.saveError.set('vault.saveError');
+      await this.errorLog.log(err, 'vault_save');
+    }
   }
 
   private async writePayload(p: VaultPayload): Promise<void> {
@@ -157,13 +166,22 @@ export class VaultStateService {
 
   async changePasscode(currentPasscode: string, newPasscode: string): Promise<void> {
     const p = this.currentPayload;
-    if (!p) throw new Error('Vault not unlocked');
-    if (p.entries.length === 0 && p.folders.length <= DEFAULT_FOLDERS.length) {
-      const onlyDefaults = p.folders.every((f) => DEFAULT_FOLDERS.some((d) => d.id === f.id));
-      if (onlyDefaults) {
-        throw new Error('Refusing to overwrite vault with empty data');
-      }
+    const s = this.currentSalt;
+    if (!p || !s) throw new Error('Vault not unlocked');
+
+    // Verify current passcode by attempting to decrypt the live vault row
+    const row = await this.vaultApi.getVault();
+    if (!row) throw new Error('Vault not found');
+    const currentKey = await this.encryption.deriveKey(currentPasscode, row.salt);
+    // Will throw DOMException if passcode is wrong (AES-CBC padding check)
+    await this.encryption.decrypt(row.encrypted, row.iv, currentKey);
+
+    // Guard: refuse to re-encrypt if in-memory payload looks unexpectedly empty
+    // (catches the case where memory was somehow cleared before this call)
+    if (p.entries.length === 0 && p.folders.length === 0) {
+      throw new Error('Refusing to overwrite vault with empty data');
     }
+
     const newSalt = this.encryption.generateSalt();
     const newKey = await this.encryption.deriveKey(newPasscode, newSalt);
     const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(p), newKey);

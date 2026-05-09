@@ -29,7 +29,9 @@ export class App implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.settings.applyThemeAndAccent();
+    this.activity.startTracking(() => this.settings.getAutoLockMinutes());
     this.sub = this.activity.lockRequested.subscribe(() => {
+      this.activity.stopTracking();
       this.vault.lock();
       this.router.navigate(['/passcode']);
     });
