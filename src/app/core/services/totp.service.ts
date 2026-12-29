@@ -48,8 +48,12 @@ export class TotpService {
    * Returns a zero-padded 6-digit string.
    */
   async generate(secret: string): Promise<string> {
-    const counter = Math.floor(Date.now() / 1000 / this.stepSeconds);
-    return this.hotp(secret, counter);
+    return this.hotp(secret, this.currentStep());
+  }
+
+  /** Number of the current 30-second window; a code is stale once this changes. */
+  currentStep(): number {
+    return Math.floor(Date.now() / 1000 / this.stepSeconds);
   }
 
   /**
@@ -99,9 +103,10 @@ export class TotpService {
 
   /**
    * Parse an otpauth:// URI (from QR code text).
-   * Returns { secret, issuer, account } or null if invalid.
+   * Returns { secret, issuer, account } or null if invalid. `supported` is false for
+   * parameters other than SHA-1, 6 digits and 30 seconds: the codes would be wrong.
    */
-  parseOtpauthUri(uri: string): { secret: string; issuer: string; account: string } | null {
+  parseOtpauthUri(uri: string): { secret: string; issuer: string; account: string; supported: boolean } | null {
     try {
       const url = new URL(uri);
       if (url.protocol !== 'otpauth:' || url.hostname !== 'totp') return null;
@@ -109,7 +114,12 @@ export class TotpService {
       if (!secret) return null;
       const issuer = url.searchParams.get('issuer') ?? '';
       const account = decodeURIComponent(url.pathname.replace(/^\/+/, '').split(':').pop() ?? '');
-      return { secret: secret.toUpperCase(), issuer, account };
+      const param = (name: string, standard: string) => url.searchParams.get(name)?.toUpperCase() ?? standard;
+      const supported =
+        param('algorithm', 'SHA1').replace('-', '') === 'SHA1' &&
+        param('digits', '6') === '6' &&
+        param('period', '30') === String(this.stepSeconds);
+      return { secret: secret.toUpperCase(), issuer, account, supported };
     } catch {
       return null;
     }

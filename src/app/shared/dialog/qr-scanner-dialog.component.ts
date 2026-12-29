@@ -85,7 +85,7 @@ interface BarcodeDetectorConstructor {
         @case ('error') {
           <div class="error-area">
             <mat-icon class="error-icon">error_outline</mat-icon>
-            <p>{{ errorMsg() }}</p>
+            <p>{{ errorMsg() | translate }}</p>
           </div>
         }
       }
@@ -225,6 +225,7 @@ export class QrScannerDialogComponent implements OnInit, OnDestroy {
   readonly errorMsg = signal('');
 
   private stream: MediaStream | null = null;
+  private destroyed = false;
   private detector: BarcodeDetectorLike | null = null;
   private scanInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -238,6 +239,7 @@ export class QrScannerDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.stopCamera();
   }
 
@@ -257,6 +259,11 @@ export class QrScannerDialogComponent implements OnInit, OnDestroy {
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } },
       });
+      if (this.destroyed) {
+        // Closed while the permission prompt was open
+        this.stopCamera();
+        return;
+      }
       this.state.set('scanning');
 
       // Wait for the video element to render
@@ -399,6 +406,11 @@ export class QrScannerDialogComponent implements OnInit, OnDestroy {
 
     // Try parse as otpauth:// URI first
     const parsed = this.totpSvc.parseOtpauthUri(raw);
+    if (parsed && !parsed.supported) {
+      this.state.set('error');
+      this.errorMsg.set('qr.unsupported');
+      return;
+    }
     if (parsed) {
       this.foundSecret.set(parsed.secret);
       this.state.set('success');
