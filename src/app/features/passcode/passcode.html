@@ -1,53 +1,117 @@
 <div class="ip-auth passcode-container">
   <div class="ip-auth-bg" aria-hidden="true"></div>
   <div class="ip-auth-card card">
+
     @if (userEmail) {
       <p class="signed-in ip-auth-tagline">{{ 'passcode.signedInAs' | translate: { email: userEmail } }}</p>
     }
-    @if (hasVault() === null) {
-      <p class="ip-auth-tagline">{{ 'common.loading' | translate }}</p>
-    }
-    <h1 class="ip-auth-title">{{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}</h1>
-    <form (ngSubmit)="submit()" class="ip-auth-form form">
-      <mat-form-field appearance="outline">
-        <mat-label>{{ 'passcode.hint' | translate }}</mat-label>
-        <input
-          matInput
-          type="password"
-          inputmode="numeric"
-          maxlength="8"
-          [ngModel]="passcode()"
-          (ngModelChange)="passcode.set($event)"
-          name="passcode"
-          autocomplete="off"
-        />
-      </mat-form-field>
-      @if (isCreating()) {
+
+    <!-- === Biometric offer after passcode unlock === -->
+    @if (offerBiometricRegister()) {
+      <div class="biometric-offer">
+        <mat-icon class="biometric-icon">fingerprint</mat-icon>
+        <h1 class="ip-auth-title">{{ 'biometric.offerTitle' | translate }}</h1>
+        <p class="ip-auth-tagline">{{ 'biometric.offerBody' | translate }}</p>
+        <div class="biometric-offer-actions">
+          <button
+            mat-flat-button
+            color="primary"
+            (click)="acceptBiometricRegister()"
+            [disabled]="biometricLoading()"
+          >
+            <mat-icon>fingerprint</mat-icon>
+            {{ 'biometric.enable' | translate }}
+          </button>
+          <button mat-button (click)="skipBiometricRegister()">
+            {{ 'common.skip' | translate }}
+          </button>
+        </div>
+      </div>
+
+    } @else {
+      <!-- === Normal passcode / biometric unlock === -->
+      <h1 class="ip-auth-title">
+        {{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}
+      </h1>
+
+      <p class="ip-auth-tagline loading-state">
+        @if (hasVault() === null) { {{ 'common.loading' | translate }} }
+      </p>
+
+      <!-- Biometric button (re-open only, not during vault creation) -->
+      @if (!isCreating() && biometricRegistered() && biometricAvailable()) {
+        <div class="biometric-section">
+          <button
+            mat-icon-button
+            class="biometric-btn"
+            [class.biometric-loading]="biometricLoading()"
+            (click)="tryBiometricUnlock()"
+            [disabled]="biometricLoading()"
+            [attr.aria-label]="'biometric.unlock' | translate"
+            [matTooltip]="'biometric.unlock' | translate"
+          >
+            <mat-icon>fingerprint</mat-icon>
+          </button>
+          <span class="biometric-hint">{{ 'biometric.tapToUnlock' | translate }}</span>
+        </div>
+
+        <div class="divider">
+          <span>{{ 'common.or' | translate }}</span>
+        </div>
+      }
+
+      <!-- Passcode form -->
+      <form (ngSubmit)="submit()" class="ip-auth-form form">
         <mat-form-field appearance="outline">
-          <mat-label>{{ 'passcode.confirm' | translate }}</mat-label>
+          <mat-label>{{ 'passcode.hint' | translate }}</mat-label>
           <input
             matInput
             type="password"
             inputmode="numeric"
             maxlength="8"
-            [ngModel]="confirmPasscode()"
-            (ngModelChange)="confirmPasscode.set($event)"
-            name="confirm"
+            [ngModel]="passcode()"
+            (ngModelChange)="passcode.set($event)"
+            name="passcode"
             autocomplete="off"
           />
         </mat-form-field>
-      }
-      @if (error()) {
-        <p class="error">{{ error() | translate }}</p>
-      }
-      <button mat-flat-button color="primary" type="submit" [disabled]="loading() || hasVault() === null">
-        {{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}
-      </button>
-    </form>
-    <div class="ip-auth-links sign-out-wrap">
-      <button mat-button (click)="signOut()">
-        {{ 'passcode.signOutAndUseAnother' | translate }}
-      </button>
-    </div>
+
+        @if (isCreating()) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'passcode.confirm' | translate }}</mat-label>
+            <input
+              matInput
+              type="password"
+              inputmode="numeric"
+              maxlength="8"
+              [ngModel]="confirmPasscode()"
+              (ngModelChange)="confirmPasscode.set($event)"
+              name="confirm"
+              autocomplete="off"
+            />
+          </mat-form-field>
+        }
+
+        @if (error()) {
+          <p class="error">{{ error() | translate }}</p>
+        }
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          [disabled]="loading() || hasVault() === null"
+        >
+          {{ isCreating() ? ('passcode.createTitle' | translate) : ('passcode.title' | translate) }}
+        </button>
+      </form>
+
+      <div class="ip-auth-links sign-out-wrap">
+        <button mat-button (click)="signOut()">
+          {{ 'passcode.signOutAndUseAnother' | translate }}
+        </button>
+      </div>
+    }
+
   </div>
 </div>

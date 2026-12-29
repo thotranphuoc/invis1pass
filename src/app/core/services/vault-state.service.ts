@@ -24,10 +24,10 @@ export class VaultStateService {
     private readonly errorLog: ErrorLogService
   ) {}
 
-  async unlock(passcode: string): Promise<void> {
+  async unlock(passcode: string, extractable = false): Promise<void> {
     const row = await this.vaultApi.getVault();
     if (row) {
-      const key = await this.encryption.deriveKey(passcode, row.salt);
+      const key = await this.encryption.deriveKey(passcode, row.salt, extractable);
       const plain = await this.encryption.decrypt(row.encrypted, row.iv, key);
       const data: VaultPayload = JSON.parse(plain);
       if (!data.entries || !data.folders) throw new Error('Invalid vault data');
@@ -36,7 +36,7 @@ export class VaultStateService {
       this.payload.set({ entries: data.entries, folders: data.folders });
     } else {
       const salt = this.encryption.generateSalt();
-      const key = await this.encryption.deriveKey(passcode, salt);
+      const key = await this.encryption.deriveKey(passcode, salt, extractable);
       const initial: VaultPayload = { entries: [], folders: [...DEFAULT_FOLDERS] };
       const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(initial), key);
       const uid = this.auth.user()?.id;
@@ -46,6 +46,26 @@ export class VaultStateService {
       this.salt.set(salt);
       this.payload.set(initial);
     }
+  }
+
+  /**
+   * Unlock vault using a CryptoKey returned by BiometricService.
+   * The key was previously wrapped and is now unwrapped — skip PBKDF2.
+   */
+  async unlockWithKey(vaultKey: CryptoKey): Promise<void> {
+    const row = await this.vaultApi.getVault();
+    if (!row) throw new Error('Vault not found');
+    const plain = await this.encryption.decrypt(row.encrypted, row.iv, vaultKey);
+    const data: VaultPayload = JSON.parse(plain);
+    if (!data.entries || !data.folders) throw new Error('Invalid vault data');
+    this.key.set(vaultKey);
+    this.salt.set(row.salt);
+    this.payload.set({ entries: data.entries, folders: data.folders });
+  }
+
+  /** Return the current key in extractable form for biometric registration. */
+  getCurrentKey(): CryptoKey | null {
+    return this.key();
   }
 
   lock(): void {

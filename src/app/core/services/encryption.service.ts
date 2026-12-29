@@ -30,7 +30,7 @@ export class EncryptionService {
    * Derive AES key from passcode (8 digits) and salt (base64).
    * PBKDF2, 100_000 iterations, SHA-256, 256-bit key.
    */
-  async deriveKey(passcode: string, saltBase64: string): Promise<CryptoKey> {
+  async deriveKey(passcode: string, saltBase64: string, extractable = false): Promise<CryptoKey> {
     const salt = base64ToBuffer(saltBase64);
     const passcodeKey = await crypto.subtle.importKey(
       'raw',
@@ -48,7 +48,7 @@ export class EncryptionService {
       },
       passcodeKey,
       { name: 'AES-CBC', length: KEY_LENGTH },
-      false,
+      extractable,
       ['encrypt', 'decrypt']
     );
   }

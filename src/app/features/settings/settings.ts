@@ -10,6 +10,7 @@ import { VaultStateService } from '../../core/services/vault-state.service';
 import { VaultApiService } from '../../core/services/vault-api.service';
 import { EncryptionService } from '../../core/services/encryption.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { BiometricService } from '../../core/services/biometric.service';
 import { I18nService } from '../../core/services/i18n.service';
 import type { VaultPayload } from '../../core/models';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -58,6 +59,7 @@ export class Settings {
   private readonly vaultApi = inject(VaultApiService);
   private readonly encryption = inject(EncryptionService);
   private readonly settings = inject(SettingsService);
+  private readonly biometric = inject(BiometricService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -68,6 +70,9 @@ export class Settings {
   readonly changePasscodeConfirm = signal('');
   readonly changePasscodeError = signal('');
   readonly importCsvResult = signal('');
+
+  readonly biometricAvailable = signal(this.biometric.isAvailable());
+  readonly biometricRegistered = signal(this.biometric.isRegistered());
 
   readonly autoLockOptions = this.settings.autoLockOptions;
   readonly clipboardClearOptions = this.settings.clipboardClearOptions;
@@ -333,6 +338,11 @@ export class Settings {
     const file = input.files?.[0];
     if (file) this.importCsv(file);
     input.value = '';
+  }
+
+  removeBiometric(): void {
+    this.biometric.unregister();
+    this.biometricRegistered.set(false);
   }
 
   async signOut(): Promise<void> {

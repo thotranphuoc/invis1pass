@@ -147,6 +147,22 @@
     "verifyRequired": "Enter the code from your authenticator app (Google Authenticator, Authy…) to confirm.",
     "verifyFailed": "Code does not match. Make sure you scanned the correct QR code and try again."
   },
+  "biometric": {
+    "offerTitle": "Enable Biometric Unlock",
+    "offerBody": "Use Face ID, Touch ID, or your device PIN to unlock InvisiPass instantly next time.",
+    "enable": "Enable Biometric",
+    "unlock": "Unlock with biometric",
+    "tapToUnlock": "Tap to unlock with biometric",
+    "authFailed": "Biometric authentication failed. Use your passcode instead.",
+    "registerFailed": "Could not register biometric. Use your passcode.",
+    "enabled": "Biometric unlock enabled",
+    "disabled": "Biometric unlock disabled",
+    "settingsTitle": "Biometric Unlock",
+    "settingsHint": "Use Face ID / Touch ID / Windows Hello to unlock",
+    "settingsRegisterHint": "Next time you enter your passcode, you'll be offered to enable biometric unlock.",
+    "notAvailable": "Not available on this device or browser",
+    "remove": "Remove biometric"
+  },
   "common": {
     "cancel": "Cancel",
     "confirm": "Confirm",
@@ -155,6 +171,8 @@
     "minutes": "minutes",
     "seconds": "seconds",
     "never": "Never",
+    "or": "or",
+    "skip": "Skip for now",
     "clear": "Clear",
     "backToSettings": "Back to Settings"
   },

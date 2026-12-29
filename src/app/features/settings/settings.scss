@@ -198,6 +198,20 @@
     cursor: pointer;
   }
 
+  .section-hint {
+    font-size: var(--ml-text-sm);
+    color: var(--ml-text-muted);
+    margin: 0 0 0.75rem;
+
+    &-sub {
+      font-size: var(--ml-text-xs);
+      color: var(--ml-text-muted);
+      margin: -0.25rem 0 0.75rem;
+    }
+
+    &.muted { opacity: 0.7; }
+  }
+
   .backup-actions {
     display: flex;
     flex-wrap: wrap;

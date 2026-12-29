@@ -1,30 +1,133 @@
 .passcode-container {
+  .loading-state {
+    min-height: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
   .signed-in {
     margin: 0 0 0.5rem;
     font-size: var(--ml-text-sm);
     color: var(--ml-text-muted);
     text-align: center;
   }
+
   .form {
-    mat-form-field {
-      width: 100%;
-    }
+    mat-form-field { width: 100%; }
+
     .error {
       color: var(--ml-error);
       margin: 0;
       padding: 0.5rem 0;
       font-size: var(--ml-text-sm);
     }
+
     button[type='submit'] {
       margin-top: 0.25rem;
       border-radius: var(--ml-radius);
     }
   }
+
   .sign-out-wrap {
     text-align: center;
-    button {
-      color: var(--ml-text-muted);
-      font-weight: var(--ml-weight-medium);
+    button { color: var(--ml-text-muted); font-weight: var(--ml-weight-medium); }
+  }
+
+  // --- Biometric section (above passcode form on re-open) ---
+  .biometric-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .biometric-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid var(--ml-primary);
+    color: var(--ml-primary);
+    transition: background var(--ml-transition), transform var(--ml-transition);
+
+    .mat-icon {
+      font-size: 2.25rem;
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    &:hover:not([disabled]) {
+      background: color-mix(in srgb, var(--ml-primary) 10%, transparent);
+      transform: scale(1.06);
+    }
+
+    &.biometric-loading {
+      animation: biometric-pulse 1.2s ease-in-out infinite;
     }
   }
+
+  .biometric-hint {
+    font-size: var(--ml-text-xs);
+    color: var(--ml-text-muted);
+    font-weight: var(--ml-weight-medium);
+  }
+
+  // "— or —" divider
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0 1rem;
+    color: var(--ml-text-muted);
+    font-size: var(--ml-text-xs);
+    font-weight: var(--ml-weight-medium);
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--ml-border);
+    }
+  }
+
+  // --- Biometric registration offer ---
+  .biometric-offer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+    padding: 0.5rem 0;
+
+    .biometric-icon {
+      font-size: 3.5rem;
+      width: 3.5rem;
+      height: 3.5rem;
+      color: var(--ml-primary);
+    }
+
+    .ip-auth-title { margin-bottom: 0; }
+
+    .ip-auth-tagline {
+      margin: 0;
+      font-size: var(--ml-text-sm);
+      color: var(--ml-text-muted);
+      max-width: 22rem;
+    }
+  }
+
+  .biometric-offer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.5rem;
+
+    button { border-radius: var(--ml-radius); }
+  }
+}
+
+@keyframes biometric-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.6; transform: scale(0.94); }
 }

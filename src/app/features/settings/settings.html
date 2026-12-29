@@ -100,6 +100,24 @@
     </section>
 
     <section class="section">
+      <h2>{{ 'biometric.settingsTitle' | translate }}</h2>
+      @if (biometricAvailable()) {
+        @if (biometricRegistered()) {
+          <p class="section-hint">{{ 'biometric.enabled' | translate }}</p>
+          <button mat-stroked-button color="warn" (click)="removeBiometric()">
+            <mat-icon>fingerprint</mat-icon>
+            {{ 'biometric.remove' | translate }}
+          </button>
+        } @else {
+          <p class="section-hint">{{ 'biometric.settingsHint' | translate }}</p>
+          <p class="section-hint-sub">{{ 'biometric.settingsRegisterHint' | translate }}</p>
+        }
+      } @else {
+        <p class="section-hint muted">{{ 'biometric.notAvailable' | translate }}</p>
+      }
+    </section>
+
+    <section class="section">
       <h2>{{ 'settings.changePasscode' | translate }}</h2>
       <form (ngSubmit)="changePasscodeSubmit()" class="passcode-form">
         <mat-form-field appearance="outline">

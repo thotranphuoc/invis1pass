@@ -147,6 +147,22 @@
     "verifyRequired": "Nhập mã từ ứng dụng xác thực (Google Authenticator, Authy…) của bạn để xác nhận.",
     "verifyFailed": "Mã không khớp. Đảm bảo bạn đã quét đúng mã QR và thử lại."
   },
+  "biometric": {
+    "offerTitle": "Bật mở khóa sinh trắc học",
+    "offerBody": "Dùng Face ID, Touch ID hoặc mã PIN thiết bị để mở khóa InvisiPass nhanh hơn.",
+    "enable": "Bật sinh trắc học",
+    "unlock": "Mở khóa bằng sinh trắc học",
+    "tapToUnlock": "Nhấn để mở khóa bằng sinh trắc học",
+    "authFailed": "Xác thực sinh trắc học thất bại. Vui lòng dùng mã bảo vệ.",
+    "registerFailed": "Không thể đăng ký sinh trắc học. Dùng mã bảo vệ.",
+    "enabled": "Đã bật mở khóa sinh trắc học",
+    "disabled": "Đã tắt mở khóa sinh trắc học",
+    "settingsTitle": "Mở khóa sinh trắc học",
+    "settingsHint": "Dùng Face ID / Touch ID / Windows Hello để mở khóa",
+    "settingsRegisterHint": "Lần tới khi nhập mã bảo vệ, bạn sẽ được hỏi có muốn bật mở khóa sinh trắc học không.",
+    "notAvailable": "Không khả dụng trên thiết bị hoặc trình duyệt này",
+    "remove": "Xóa sinh trắc học"
+  },
   "common": {
     "cancel": "Hủy",
     "confirm": "Xác nhận",
@@ -155,6 +171,8 @@
     "minutes": "phút",
     "seconds": "giây",
     "never": "Không bao giờ",
+    "or": "hoặc",
+    "skip": "Bỏ qua",
     "clear": "Xóa",
     "backToSettings": "Quay lại Cài đặt"
   },
