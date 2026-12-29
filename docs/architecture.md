@@ -21,8 +21,8 @@ Quản lý mật khẩu cá nhân theo mô hình zero-knowledge: mã hóa và gi
 
 1. Đăng nhập Supabase, rồi nhập passcode 8 số.
 2. Tải dòng `vault` của user (`salt`, `encrypted`, `iv`), sinh khóa và giải mã trong trình duyệt.
-3. Mỗi lần sửa: mã hóa lại **toàn bộ** vault rồi upsert một dòng duy nhất.
-4. Khóa (tự động, bấm tay, đăng xuất): xóa khóa và dữ liệu rõ khỏi bộ nhớ.
+3. Mỗi lần sửa: mã hóa lại **toàn bộ** vault rồi cập nhật dòng đó, chỉ khi `updated_at` chưa đổi. Nếu thiết bị khác đã lưu trước: tải về, gộp (`vault-merge.ts`) rồi ghi lại.
+4. Khóa (tự động, bấm tay, đăng xuất): xóa khóa và dữ liệu rõ khỏi bộ nhớ. Khi khóa tự động, thay đổi chưa lưu được giữ lại ở dạng mã hóa trong bộ nhớ và gộp vào lần mở khóa sau.
 
 ## Phụ thuộc bên ngoài
 

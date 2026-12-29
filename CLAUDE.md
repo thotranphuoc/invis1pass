@@ -47,7 +47,8 @@ Stack: Angular 21 + Supabase (npm, Vitest qua `ng test`)
 - Component: standalone, `OnPush`, state bằng signal, template dùng `@if`/`@for`.
 - Zero-knowledge: passcode, khóa và nội dung vault dạng rõ không được gửi lên server hay ghi vào log. Lỗi ghi qua `ErrorLogService`.
 - Đổi định dạng mã hóa hoặc `VaultPayload` phải đọc được vault và file backup cũ, kèm test cho dữ liệu cũ.
-- Mọi thay đổi vault đi qua `VaultStateService`. `save()` không ném lỗi mà đặt `saveError`, nên nơi gọi phải kiểm tra `saveError()`.
+- Mọi thay đổi vault đi qua `VaultStateService`. `save()` không ném lỗi: sau khi `await`, kiểm tra `hasUnsavedChanges()` trước khi báo đã lưu.
+- Ghi bảng `vault` luôn kèm điều kiện `updated_at` (`updateVault`), không dùng upsert: upsert sẽ ghi đè thay đổi của thiết bị khác.
 - Chuỗi hiển thị nằm trong `public/i18n/`, thêm key vào cả `en.json` và `vi.json`.
 - Màu, bóng, bo góc dùng biến CSS theo `docs/DESIGN_PRINCIPLES.md`.
 - Đổi schema bằng file mới trong `supabase/migrations/`, không sửa migration đã chạy. Bảng mới phải bật RLS.

@@ -61,7 +61,10 @@
     "hidePassword": "Ẩn",
     "edit": "Sửa",
     "delete": "Xóa",
-    "deleteConfirm": "Xóa mục này?"
+    "deleteConfirm": "Xóa mục này?",
+    "saveError": "Không thể lưu kho. Kiểm tra kết nối và thử lại.",
+    "sessionExpired": "Chưa lưu: phiên đăng nhập đã hết hạn. Đăng nhập lại ngay trong tab này để lưu thay đổi.",
+    "passcodeChangedElsewhere": "Chưa lưu: mã bảo vệ đã được đổi trên thiết bị khác. Hãy sao chép các thay đổi trước khi khóa kho, rồi mở lại bằng mã mới."
   },
   "entry": {
     "edit": "Chỉnh sửa mục",
@@ -191,7 +194,9 @@
     "settingsHint": "Dùng Face ID / Touch ID / Windows Hello để mở khóa",
     "settingsRegisterHint": "Lần tới khi nhập mã bảo vệ, bạn sẽ được hỏi có muốn bật mở khóa sinh trắc học không.",
     "notAvailable": "Không khả dụng trên thiết bị hoặc trình duyệt này",
-    "remove": "Xóa sinh trắc học"
+    "remove": "Xóa sinh trắc học",
+    "outdated": "Mã bảo vệ đã đổi nên mở khóa sinh trắc học đã tắt. Nhập mã bảo vệ để bật lại.",
+    "removedAfterPasscodeChange": "Đã đổi mã bảo vệ. Mở khóa sinh trắc học đã tắt, bạn có thể bật lại ở lần nhập mã tiếp theo."
   },
   "health": {
     "title": "Sức khỏe",

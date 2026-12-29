@@ -2,9 +2,11 @@ import { Injectable, signal, computed } from '@angular/core';
 import type { VaultPayload, VaultEntry } from '../models';
 import { DEFAULT_FOLDERS, PASSWORD_HISTORY_KEEP, PASSWORD_HISTORY_MAX_LOG } from '../models';
 import { EncryptionService } from './encryption.service';
-import { VaultApiService } from './vault-api.service';
+import { VaultApiService, type VaultRow } from './vault-api.service';
 import { AuthService } from './auth.service';
 import { ErrorLogService } from './error-log.service';
+import { BiometricService } from './biometric.service';
+import { mergeVaults } from './vault-merge';
 
 /** What the active screen wants restored after an auto-lock + unlock. */
 export interface LockSnapshot {
@@ -21,6 +23,32 @@ interface PendingResume {
   autoSaved: boolean;
 }
 
+/** One unlocked vault. `latest` is what the user sees, `synced` what the server has. */
+interface VaultSession {
+  uid: string;
+  key: CryptoKey;
+  salt: string;
+  version: string; // updated_at of the row `synced` came from
+  synced: VaultPayload;
+  latest: VaultPayload;
+}
+
+/** Changes that never reached the server, encrypted with the vault key while locked. */
+interface UnsavedChanges {
+  uid: string;
+  encrypted: string;
+  iv: string;
+}
+
+/** How often a save re-merges when other devices keep saving at the same time. */
+const MAX_SAVE_ATTEMPTS = 5;
+
+/** An error whose message is a translation key that can be shown to the user. */
+export class VaultSaveError extends Error {}
+
+/** The stored biometric key no longer opens the vault. */
+export class VaultKeyMismatchError extends Error {}
+
 /** Return a copy of `entry` with `newPassword` applied and the old one pushed to history. */
 export function applyPasswordChange(entry: VaultEntry, newPassword: string, now = Date.now()): VaultEntry {
   if (newPassword === entry.password) return entry;
@@ -34,7 +62,9 @@ export function applyPasswordChange(entry: VaultEntry, newPassword: string, now 
 export class VaultStateService {
   private readonly key = signal<CryptoKey | null>(null);
   private readonly payload = signal<VaultPayload | null>(null);
-  private readonly salt = signal<string | null>(null);
+  private session: VaultSession | null = null;
+  private unsaved: UnsavedChanges | null = null;
+  private saveQueue: Promise<unknown> = Promise.resolve();
   private beforeLockHandler: BeforeLockHandler | null = null;
   private pendingResume: PendingResume | null = null;
 
@@ -47,19 +77,15 @@ export class VaultStateService {
     private readonly encryption: EncryptionService,
     private readonly vaultApi: VaultApiService,
     private readonly auth: AuthService,
-    private readonly errorLog: ErrorLogService
+    private readonly errorLog: ErrorLogService,
+    private readonly biometric: BiometricService
   ) {}
 
   async unlock(passcode: string, extractable = false): Promise<void> {
     const row = await this.vaultApi.getVault();
     if (row) {
       const key = await this.encryption.deriveKey(passcode, row.salt, extractable);
-      const plain = await this.encryption.decrypt(row.encrypted, row.iv, key);
-      const data: VaultPayload = JSON.parse(plain);
-      if (!data.entries || !data.folders) throw new Error('Invalid vault data');
-      this.key.set(key);
-      this.salt.set(row.salt);
-      this.payload.set({ entries: data.entries, folders: data.folders });
+      await this.openSession(key, row, await this.decryptRow(row, key));
     } else {
       const salt = this.encryption.generateSalt();
       const key = await this.encryption.deriveKey(passcode, salt, extractable);
@@ -67,10 +93,8 @@ export class VaultStateService {
       const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(initial), key);
       const uid = this.auth.user()?.id;
       if (!uid) throw new Error('Not authenticated');
-      await this.vaultApi.upsertVault(uid, { salt, encrypted, iv });
-      this.key.set(key);
-      this.salt.set(salt);
-      this.payload.set(initial);
+      const version = await this.vaultApi.insertVault(uid, { salt, encrypted, iv });
+      this.startSession({ uid, key, salt, version, synced: initial, latest: initial });
     }
   }
 
@@ -81,12 +105,60 @@ export class VaultStateService {
   async unlockWithKey(vaultKey: CryptoKey): Promise<void> {
     const row = await this.vaultApi.getVault();
     if (!row) throw new Error('Vault not found');
-    const plain = await this.encryption.decrypt(row.encrypted, row.iv, vaultKey);
-    const data: VaultPayload = JSON.parse(plain);
+    let data: VaultPayload;
+    try {
+      data = await this.decryptRow(row, vaultKey);
+    } catch {
+      // Passcode changed on another device: this record can never work again
+      this.biometric.unregister();
+      throw new VaultKeyMismatchError('biometric.outdated');
+    }
+    await this.openSession(vaultKey, row, data);
+  }
+
+  private async decryptRow(row: VaultRow, key: CryptoKey): Promise<VaultPayload> {
+    const data: VaultPayload = JSON.parse(await this.encryption.decrypt(row.encrypted, row.iv, key));
     if (!data.entries || !data.folders) throw new Error('Invalid vault data');
-    this.key.set(vaultKey);
-    this.salt.set(row.salt);
-    this.payload.set({ entries: data.entries, folders: data.folders });
+    return { entries: data.entries, folders: data.folders };
+  }
+
+  private startSession(session: VaultSession): void {
+    this.session = session;
+    this.unsaved = null;
+    this.saveError.set(null);
+    this.payload.set(session.latest);
+    this.key.set(session.key);
+  }
+
+  /** Start from the server copy, then re-apply changes that could not be saved earlier. */
+  private async openSession(key: CryptoKey, row: VaultRow, data: VaultPayload): Promise<void> {
+    const pending = await this.takeUnsaved(row.user_id, key);
+    const latest = pending ? mergeVaults(pending.synced, pending.latest, data) : data;
+    this.startSession({
+      uid: row.user_id,
+      key,
+      salt: row.salt,
+      version: row.updated_at,
+      synced: data,
+      latest,
+    });
+    if (pending) await this.save();
+  }
+
+  private async takeUnsaved(
+    uid: string,
+    key: CryptoKey
+  ): Promise<Pick<VaultSession, 'synced' | 'latest'> | null> {
+    // Still unlocked: the login session expired and the user signed in again
+    const live = this.session;
+    if (live?.uid === uid && live.latest !== live.synced) return live;
+    const u = this.unsaved;
+    if (u?.uid !== uid) return null;
+    try {
+      return JSON.parse(await this.encryption.decrypt(u.encrypted, u.iv, key));
+    } catch {
+      return null; // passcode changed elsewhere: these changes can no longer be read
+    }
   }
 
   /** Return the current key in extractable form for biometric registration. */
@@ -97,13 +169,14 @@ export class VaultStateService {
   /** Full lock (sign out, manual lock): also forgets any screen to resume. */
   lock(): void {
     this.pendingResume = null;
+    this.unsaved = null;
     this.clearSecrets();
   }
 
   private clearSecrets(): void {
     this.key.set(null);
     this.payload.set(null);
-    this.salt.set(null);
+    this.session = null;
   }
 
   /** Register the active screen's hook that runs right before an auto-lock. */
@@ -137,8 +210,21 @@ export class VaultStateService {
         await this.errorLog.log(err, 'before_lock_draft');
       }
     }
+    await this.stashUnsaved();
     this.clearSecrets();
     this.pendingResume = resume;
+  }
+
+  /** Keep changes the server does not have yet, so locking while offline does not lose them. */
+  private async stashUnsaved(): Promise<void> {
+    const s = this.session;
+    if (!s || s.latest === s.synced) return;
+    try {
+      const blob = await this.encryption.encrypt(JSON.stringify({ synced: s.synced, latest: s.latest }), s.key);
+      this.unsaved = { uid: s.uid, ...blob };
+    } catch (err) {
+      await this.errorLog.log(err, 'before_lock');
+    }
   }
 
   /** URL to go back to after unlock (consumed once the draft is read or the URL differs). */
@@ -175,27 +261,69 @@ export class VaultStateService {
     return this.payload();
   }
 
-  private get currentSalt(): string | null {
-    return this.salt();
+  /** True while the screen shows changes the server has not confirmed. */
+  hasUnsavedChanges(): boolean {
+    const s = this.session;
+    return !s || s.latest !== s.synced;
   }
 
+  /** Writes to the server run one at a time, so this tab never conflicts with itself. */
+  private enqueue<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.saveQueue.then(job);
+    this.saveQueue = run.catch(() => {});
+    return run;
+  }
+
+  /** Never throws: a failure is reported through `saveError`. */
   async save(): Promise<void> {
-    const k = this.currentKey;
-    const p = this.currentPayload;
-    const s = this.currentSalt;
-    const uid = this.auth.user()?.id;
-    if (!k || !p || !s || !uid) return;
-    try {
-      const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(p), k);
-      await this.vaultApi.upsertVault(uid, { salt: s, encrypted, iv });
+    const s = this.session;
+    if (!s) return;
+    await this.enqueue(async () => {
       this.saveError.set(null);
-    } catch (err) {
-      this.saveError.set('vault.saveError');
-      await this.errorLog.log(err, 'vault_save');
+      try {
+        await this.push(s);
+      } catch (err) {
+        this.saveError.set(err instanceof VaultSaveError ? err.message : 'vault.saveError');
+        await this.errorLog.log(err, 'vault_save');
+      }
+    });
+  }
+
+  private assertSignedIn(s: VaultSession): void {
+    if (this.auth.user()?.id !== s.uid) throw new VaultSaveError('vault.sessionExpired');
+  }
+
+  private async push(s: VaultSession): Promise<void> {
+    for (let i = 0; i < MAX_SAVE_ATTEMPTS; i++) {
+      this.assertSignedIn(s);
+      const sent = s.latest;
+      const blob = await this.encryption.encrypt(JSON.stringify(sent), s.key);
+      const version = await this.vaultApi.updateVault(s.uid, s.version, { salt: s.salt, ...blob });
+      if (version) {
+        s.version = version;
+        s.synced = sent;
+        return;
+      }
+      const row = await this.vaultApi.getVault();
+      if (!row) throw new Error('Vault not found');
+      if (row.salt !== s.salt) throw new VaultSaveError('vault.passcodeChangedElsewhere');
+      await this.pull(s, row, s.key);
     }
+    throw new Error('Vault is being saved by another device');
+  }
+
+  /** Merge a newer server row into the session. */
+  private async pull(s: VaultSession, row: VaultRow, key: CryptoKey): Promise<void> {
+    const remote = await this.decryptRow(row, key);
+    s.latest = mergeVaults(s.synced, s.latest, remote);
+    s.synced = remote;
+    s.version = row.updated_at;
+    if (this.session === s) this.payload.set(s.latest);
   }
 
   private async writePayload(p: VaultPayload): Promise<void> {
+    if (!this.session) return;
+    this.session.latest = p;
     this.payload.set(p);
     await this.save();
   }
@@ -285,30 +413,37 @@ export class VaultStateService {
   }
 
   async changePasscode(currentPasscode: string, newPasscode: string): Promise<void> {
-    const p = this.currentPayload;
-    const s = this.currentSalt;
-    if (!p || !s) throw new Error('Vault not unlocked');
+    const s = this.session;
+    if (!s) throw new Error('Vault not unlocked');
+    await this.enqueue(() => this.reencrypt(s, currentPasscode, newPasscode));
+    // The biometric record wraps the old key, which no longer opens the vault
+    this.biometric.unregister();
+  }
 
-    // Verify current passcode by attempting to decrypt the live vault row
+  private async reencrypt(s: VaultSession, currentPasscode: string, newPasscode: string): Promise<void> {
+    this.assertSignedIn(s);
     const row = await this.vaultApi.getVault();
     if (!row) throw new Error('Vault not found');
+    // Will throw if the current passcode is wrong; also picks up changes from other devices
     const currentKey = await this.encryption.deriveKey(currentPasscode, row.salt);
-    // Will throw DOMException if passcode is wrong (AES-CBC padding check)
-    await this.encryption.decrypt(row.encrypted, row.iv, currentKey);
+    await this.pull(s, row, currentKey);
+    // Key and version must always belong to the same row, even if the write below fails
+    Object.assign(s, { key: currentKey, salt: row.salt });
+    if (this.session === s) this.key.set(currentKey);
 
     // Guard: refuse to re-encrypt if in-memory payload looks unexpectedly empty
     // (catches the case where memory was somehow cleared before this call)
-    if (p.entries.length === 0 && p.folders.length === 0) {
+    const sent = s.latest;
+    if (sent.entries.length === 0 && sent.folders.length === 0) {
       throw new Error('Refusing to overwrite vault with empty data');
     }
 
-    const newSalt = this.encryption.generateSalt();
-    const newKey = await this.encryption.deriveKey(newPasscode, newSalt);
-    const { encrypted, iv } = await this.encryption.encrypt(JSON.stringify(p), newKey);
-    const uid = this.auth.user()?.id;
-    if (!uid) throw new Error('Not authenticated');
-    await this.vaultApi.upsertVault(uid, { salt: newSalt, encrypted, iv });
-    this.key.set(newKey);
-    this.salt.set(newSalt);
+    const salt = this.encryption.generateSalt();
+    const key = await this.encryption.deriveKey(newPasscode, salt);
+    const blob = await this.encryption.encrypt(JSON.stringify(sent), key);
+    const version = await this.vaultApi.updateVault(s.uid, s.version, { salt, ...blob });
+    if (!version) throw new Error('Vault changed on another device, try again');
+    Object.assign(s, { key, salt, version, synced: sent });
+    if (this.session === s) this.key.set(key);
   }
 }

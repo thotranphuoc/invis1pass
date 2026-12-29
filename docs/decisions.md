@@ -20,6 +20,17 @@
 
 (Các quyết định thật bắt đầu từ đây, mục mới nhất ở trên cùng.)
 
+### D-002: Lưu vault có kiểm tra phiên bản và gộp ba chiều
+
+- **Ngày:** 2026-12-29
+- **Người quyết định:** chủ dự án
+- **Trạng thái:** Đang áp dụng
+- **Bối cảnh:** Cả vault nằm trong một dòng. Upsert làm thiết bị lưu sau ghi đè thay đổi của thiết bị lưu trước.
+- **Quyết định:** Dùng `updated_at` làm phiên bản; lệch thì tải bản mới, gộp theo từng mục và từng trường, rồi ghi lại.
+- **Lý do:** Không cần đổi schema hay định dạng mã hóa. Server không đọc được vault nên việc gộp phải làm ở client.
+- **Phương án đã loại:** Cột `version` riêng (cần migration); báo lỗi và bắt người dùng tải lại (mất thao tác vừa làm).
+- **Hệ quả:** Khi hai bên sửa cùng một trường, bản trên thiết bị đang lưu thắng; riêng mật khẩu bị thay được đưa vào lịch sử. Mục bị xóa một bên và sửa bên kia thì được giữ. Bản app cũ còn trong cache vẫn upsert cho tới khi tự cập nhật.
+
 ### D-001: Áp dụng template Nam Viet Media v1.5.0 với stack `angular-supabase`
 
 - **Ngày:** 2026-12-29

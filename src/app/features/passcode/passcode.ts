@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { VaultStateService } from '../../core/services/vault-state.service';
+import { VaultKeyMismatchError, VaultStateService } from '../../core/services/vault-state.service';
 import { VaultApiService } from '../../core/services/vault-api.service';
 import { BiometricService } from '../../core/services/biometric.service';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -81,6 +81,11 @@ export class Passcode implements OnInit {
       await this.vault.unlockWithKey(key);
       this.goAfterUnlock();
     } catch (err) {
+      if (err instanceof VaultKeyMismatchError) {
+        this.biometricRegistered.set(false);
+        this.error.set(err.message);
+        return;
+      }
       // User cancelled or biometric failed — fall back to passcode input silently
       const msg = err instanceof Error ? err.message : '';
       // Only show error if it was not a user-cancel (NotAllowedError)

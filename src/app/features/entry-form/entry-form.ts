@@ -347,7 +347,8 @@ export class EntryForm implements OnInit, OnDestroy {
     };
     this.saving = true;
     try {
-      if (entryId) {
+      // The entry may be gone (deleted on another device): then save it as a new one
+      if (entryId && this.vault.getEntry(entryId)) {
         await this.vault.updateEntry(entryId, payload);
       } else {
         const newId = await this.vault.addEntry(payload);
@@ -359,8 +360,13 @@ export class EntryForm implements OnInit, OnDestroy {
     } finally {
       this.saving = false;
     }
-    if (this.vault.saveError()) return false;
+    if (this.vault.hasUnsavedChanges()) return false;
     this.baseline.set(snapshot);
+    if (JSON.stringify(this.formState()) === snapshot) {
+      // Show what was really stored: it may include changes merged from another device
+      this.loadEntry(this.id()!);
+      this.baseline.set(JSON.stringify(this.formState()));
+    }
     const saved = this.vault.getEntry(this.id()!);
     this.passwordHistory.set(saved?.passwordHistory ?? []);
     this.passwordUpdatedAt.set(saved?.passwordUpdatedAt ?? null);

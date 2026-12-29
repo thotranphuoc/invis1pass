@@ -9,6 +9,8 @@ export interface VaultRow {
   updated_at: string;
 }
 
+export type VaultBlob = Pick<VaultRow, 'salt' | 'encrypted' | 'iv'>;
+
 @Injectable({ providedIn: 'root' })
 export class VaultApiService {
   constructor(private readonly supabase: SupabaseService) {}
@@ -22,20 +24,29 @@ export class VaultApiService {
     return data;
   }
 
-  async upsertVault(
-    userId: string,
-    payload: { salt: string; encrypted: string; iv: string }
-  ): Promise<void> {
-    const { error } = await this.supabase.supabase.from('vault').upsert(
-      {
-        user_id: userId,
-        salt: payload.salt,
-        encrypted: payload.encrypted,
-        iv: payload.iv,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' }
-    );
+  /** Create the user's row. Fails if one already exists, so it never overwrites a vault. */
+  async insertVault(userId: string, blob: VaultBlob): Promise<string> {
+    const { data, error } = await this.supabase.supabase
+      .from('vault')
+      .insert({ user_id: userId, ...blob, updated_at: new Date().toISOString() })
+      .select('updated_at')
+      .single();
     if (error) throw new Error(error.message);
+    return data.updated_at;
+  }
+
+  /**
+   * Replace the blob only if the row is still at `expectedVersion` (its updated_at).
+   * Returns the new version, or null when another device saved in the meantime.
+   */
+  async updateVault(userId: string, expectedVersion: string, blob: VaultBlob): Promise<string | null> {
+    const { data, error } = await this.supabase.supabase
+      .from('vault')
+      .update({ ...blob, updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('updated_at', expectedVersion)
+      .select('updated_at');
+    if (error) throw new Error(error.message);
+    return data[0]?.updated_at ?? null;
   }
 }

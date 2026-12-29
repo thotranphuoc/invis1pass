@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { VaultStateService } from './vault-state.service';
 import { EncryptionService } from './encryption.service';
-import type { VaultApiService, VaultRow } from './vault-api.service';
+import type { VaultApiService, VaultBlob, VaultRow } from './vault-api.service';
 import type { AuthService } from './auth.service';
 import type { ErrorLogService } from './error-log.service';
+import type { BiometricService } from './biometric.service';
 
 const PASSCODE = '12345678';
 
@@ -12,13 +13,19 @@ function setup() {
   let row: VaultRow | null = null;
   const api = {
     getVault: async () => row,
-    upsertVault: async (user_id: string, p: { salt: string; encrypted: string; iv: string }) => {
-      row = { user_id, ...p, updated_at: new Date().toISOString() };
+    insertVault: async (user_id: string, p: VaultBlob) => {
+      row = { user_id, ...p, updated_at: 'v1' };
+      return row.updated_at;
+    },
+    updateVault: async (user_id: string, _version: string, p: VaultBlob) => {
+      row = { user_id, ...p, updated_at: 'v2' };
+      return row.updated_at;
     },
   } as unknown as VaultApiService;
   const auth = { user: () => ({ id: 'u1' }) } as unknown as AuthService;
   const errorLog = { log: async () => {} } as unknown as ErrorLogService;
-  const vault = new VaultStateService(new EncryptionService(), api, auth, errorLog);
+  const biometric = { unregister: () => {} } as unknown as BiometricService;
+  const vault = new VaultStateService(new EncryptionService(), api, auth, errorLog, biometric);
   return { vault, getRow: () => row };
 }
 

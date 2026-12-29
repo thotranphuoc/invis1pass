@@ -61,7 +61,10 @@
     "hidePassword": "Hide",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteConfirm": "Delete this entry?"
+    "deleteConfirm": "Delete this entry?",
+    "saveError": "Could not save vault. Check your connection and try again.",
+    "sessionExpired": "Not saved: your sign-in has expired. Sign in again in this tab to save your changes.",
+    "passcodeChangedElsewhere": "Not saved: the passcode was changed on another device. Copy your changes before locking the vault, then unlock with the new passcode."
   },
   "entry": {
     "edit": "Edit entry",
@@ -191,7 +194,9 @@
     "settingsHint": "Use Face ID / Touch ID / Windows Hello to unlock",
     "settingsRegisterHint": "Next time you enter your passcode, you'll be offered to enable biometric unlock.",
     "notAvailable": "Not available on this device or browser",
-    "remove": "Remove biometric"
+    "remove": "Remove biometric",
+    "outdated": "The passcode has changed, so biometric unlock was turned off. Enter your passcode to turn it on again.",
+    "removedAfterPasscodeChange": "Passcode changed. Biometric unlock was turned off; you can turn it on again the next time you enter your passcode."
   },
   "health": {
     "title": "Health",

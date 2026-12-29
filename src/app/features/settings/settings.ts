@@ -4,6 +4,7 @@ import {
   inject,
   signal,
   computed,
+  effect,
   OnInit,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -30,6 +31,7 @@ import { MatOption } from '@angular/material/core';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatActionList, MatListItem, MatListItemTitle, MatListItemMeta } from '@angular/material/list';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.component';
 import { PromptDialogComponent } from '../../shared/dialog/prompt-dialog.component';
@@ -75,6 +77,7 @@ export class Settings implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly backupApi = inject(BackupSettingsApiService);
 
   readonly newFolderName = signal('');
@@ -129,6 +132,18 @@ export class Settings implements OnInit {
   readonly customAccentHex = this.settings.currentCustomAccentHex;
   readonly folders = this.vault.folders;
   readonly customColorId = 'ip-settings-custom-accent';
+
+  constructor() {
+    effect(() => {
+      const err = this.vault.saveError();
+      if (err) {
+        this.snackBar.open(this.i18n.translate(err), this.i18n.translate('common.ok'), {
+          duration: 5000,
+          panelClass: 'snack-error',
+        });
+      }
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -265,6 +280,14 @@ export class Settings implements OnInit {
       this.changePasscodeCurrent.set('');
       this.changePasscodeNew.set('');
       this.changePasscodeConfirm.set('');
+      if (this.biometricRegistered()) {
+        this.biometricRegistered.set(this.biometric.isRegistered());
+        this.snackBar.open(
+          this.i18n.translate('biometric.removedAfterPasscodeChange'),
+          this.i18n.translate('common.ok'),
+          { duration: 8000 }
+        );
+      }
     } catch {
       this.changePasscodeError.set('passcode.invalid');
     }
