@@ -1,0 +1,4 @@
+# Bỏ dấu # và thay bằng tài khoản/nhóm thật khi bật bảo vệ nhánh "Require review from Code Owners".
+# * @ten-nhom
+# /.claude/ @ten-nhom-tech-lead
+# /.github/ @ten-nhom-tech-lead
