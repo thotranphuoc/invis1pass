@@ -25,19 +25,31 @@ export class App implements OnInit, OnDestroy {
       this.settings.currentCustomAccentHex();
       this.settings.applyThemeAndAccent();
     });
+
+    // Start/stop tracking based on vault lock state so:
+    // 1. Tracking only runs when vault is actually unlocked
+    // 2. After unlock (including re-unlock), tracking restarts automatically
+    effect(() => {
+      if (this.vault.isUnlocked()) {
+        this.activity.startTracking(() => this.settings.getAutoLockMinutes());
+        // Load remote settings each time vault is unlocked (covers re-login on new device)
+        this.settings.loadRemoteSettings().then(() => this.settings.applyThemeAndAccent());
+      } else {
+        this.activity.stopTracking();
+      }
+    });
   }
 
   ngOnInit(): void {
     this.settings.applyThemeAndAccent();
-    this.activity.startTracking(() => this.settings.getAutoLockMinutes());
     this.sub = this.activity.lockRequested.subscribe(() => {
-      this.activity.stopTracking();
       this.vault.lock();
       this.router.navigate(['/passcode']);
     });
   }
 
   ngOnDestroy(): void {
+    this.activity.stopTracking();
     this.sub?.unsubscribe();
   }
 }

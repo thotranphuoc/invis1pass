@@ -5,13 +5,14 @@ import {
   signal,
   computed,
   effect,
+  OnDestroy,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
 import type { VaultEntry } from '../../core/models';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect } from '@angular/material/select';
@@ -26,11 +27,13 @@ import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.compo
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { I18nService } from '../../core/services/i18n.service';
+import { SettingsService } from '../../core/services/settings.service';
 
 @Component({
   selector: 'app-dashboard',
   imports: [
     MatButton,
+    MatIconButton,
     MatFormField,
     MatLabel,
     MatInput,
@@ -50,17 +53,21 @@ import { I18nService } from '../../core/services/i18n.service';
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Dashboard {
+export class Dashboard implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly vault = inject(VaultStateService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+  private readonly settings = inject(SettingsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
   readonly searchQuery = signal('');
   readonly folderFilter = signal<string>('');
   readonly revealedId = signal<string | null>(null);
+  readonly copiedId = signal<string | null>(null);
+  readonly clipboardCountdown = signal<number>(0);
+  private clipboardTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly entries = this.vault.entries;
   readonly folders = this.vault.folders;
@@ -76,6 +83,10 @@ export class Dashboard {
         });
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.clipboardTimer) clearInterval(this.clipboardTimer);
   }
 
   readonly filteredEntries = computed(() => {
@@ -112,6 +123,32 @@ export class Dashboard {
 
   async copyPassword(entry: VaultEntry): Promise<void> {
     await navigator.clipboard.writeText(entry.password);
+    this.copiedId.set(entry.id);
+
+    if (this.clipboardTimer) {
+      clearInterval(this.clipboardTimer);
+      this.clipboardTimer = null;
+    }
+
+    const clearSecs = this.settings.getClipboardClearSeconds();
+    if (clearSecs > 0) {
+      this.clipboardCountdown.set(clearSecs);
+      this.clipboardTimer = setInterval(() => {
+        const remaining = this.clipboardCountdown() - 1;
+        if (remaining <= 0) {
+          clearInterval(this.clipboardTimer!);
+          this.clipboardTimer = null;
+          navigator.clipboard.writeText('').catch(() => {});
+          this.copiedId.set(null);
+          this.clipboardCountdown.set(0);
+        } else {
+          this.clipboardCountdown.set(remaining);
+        }
+      }, 1000);
+    } else {
+      // "never" mode — just show check icon briefly
+      setTimeout(() => this.copiedId.set(null), 2000);
+    }
   }
 
   async deleteEntry(entry: VaultEntry): Promise<void> {

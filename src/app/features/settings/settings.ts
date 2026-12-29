@@ -12,13 +12,13 @@ import { EncryptionService } from '../../core/services/encryption.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { I18nService } from '../../core/services/i18n.service';
 import type { VaultPayload } from '../../core/models';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSelect } from '@angular/material/select';
 import { MatOption } from '@angular/material/core';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { MatIcon } from '@angular/material/icon';
 import { MatActionList, MatListItem, MatListItemTitle, MatListItemMeta } from '@angular/material/list';
 import { MatDialog } from '@angular/material/dialog';
 import { FormsModule } from '@angular/forms';
@@ -32,13 +32,14 @@ import { firstValueFrom } from 'rxjs';
   selector: 'app-settings',
   imports: [
     MatButton,
+    MatIconButton,
+    MatIcon,
     MatFormField,
     MatLabel,
     MatInput,
     MatSelect,
     MatOption,
     MatSlideToggle,
-    MatIcon,
     MatActionList,
     MatListItem,
     MatListItemTitle,
@@ -69,8 +70,10 @@ export class Settings {
   readonly importCsvResult = signal('');
 
   readonly autoLockOptions = this.settings.autoLockOptions;
+  readonly clipboardClearOptions = this.settings.clipboardClearOptions;
   readonly accentOptions = this.settings.accentOptions;
   readonly autoLock = this.settings.currentAutoLock;
+  readonly clipboardClear = this.settings.currentClipboardClear;
   readonly lang = this.settings.currentLang;
   readonly theme = this.settings.currentTheme;
   readonly accent = this.settings.currentAccent;
@@ -80,6 +83,10 @@ export class Settings {
 
   setAutoLock(m: number): void {
     this.settings.setAutoLock(m);
+  }
+
+  setClipboardClear(s: number): void {
+    this.settings.setClipboardClear(s);
   }
 
   setLang(l: 'en' | 'vi'): void {

@@ -151,40 +151,20 @@
     height: 48px;
     min-width: 48px;
     transition: box-shadow var(--ml-transition), transform var(--ml-transition);
+
     &.selected {
       box-shadow: 0 0 0 2px var(--ml-primary);
     }
-    /* Đồng bộ mat-button với style swatch */
+
+    &:hover:not(.selected) .accent-swatch {
+      transform: scale(1.1);
+    }
+
     &.mat-mdc-button {
       min-width: 48px;
       width: 48px;
       padding: 4px;
       border-radius: 50%;
-    }
-    &:hover:not(.selected) .accent-swatch {
-      transform: scale(1.1);
-    }
-  }
-  .accent-option--custom {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    padding: 4px;
-    border: none;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
-    transition: box-shadow var(--ml-transition), transform var(--ml-transition);
-    &.selected {
-      box-shadow: 0 0 0 2px var(--ml-primary);
-    }
-    &:hover:not(.selected) .accent-swatch {
-      transform: scale(1.1);
     }
   }
 
@@ -195,11 +175,11 @@
     border-radius: 50%;
     flex-shrink: 0;
     transition: transform var(--ml-transition);
-    &[data-accent='cyan'] { background-color: var(--ml-swatch-cyan); }
-    &[data-accent='blue'] { background-color: var(--ml-swatch-blue); }
-    &[data-accent='amber'] { background-color: var(--ml-swatch-amber); }
-    &[data-accent='gray'] { background-color: var(--ml-swatch-gray); }
-    &[data-accent='green'] { background-color: var(--ml-swatch-green); }
+    &[data-accent='cyan']   { background-color: var(--ml-swatch-cyan); }
+    &[data-accent='blue']   { background-color: var(--ml-swatch-blue); }
+    &[data-accent='amber']  { background-color: var(--ml-swatch-amber); }
+    &[data-accent='gray']   { background-color: var(--ml-swatch-gray); }
+    &[data-accent='green']  { background-color: var(--ml-swatch-green); }
     &[data-accent='purple'] { background-color: var(--ml-swatch-purple); }
     &[data-accent='orange'] { background-color: var(--ml-swatch-orange); }
     &--custom {
@@ -214,16 +194,8 @@
 
   .accent-option-label {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
     cursor: pointer;
-  }
-
-  .accent-label {
-    font-size: 0.65rem;
-    color: var(--ml-text-muted);
-    font-weight: var(--ml-weight-medium);
   }
 
   .backup-actions {

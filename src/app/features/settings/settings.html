@@ -22,6 +22,20 @@
     </section>
 
     <section class="section">
+      <h2>{{ 'settings.clipboardClear' | translate }}</h2>
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'settings.clipboardClearHint' | translate }}</mat-label>
+        <mat-select [ngModel]="clipboardClear()" (ngModelChange)="setClipboardClear($event)">
+          @for (s of clipboardClearOptions; track s) {
+            <mat-option [value]="s">
+              {{ s === 0 ? ('common.never' | translate) : (s + ' ' + ('common.seconds' | translate)) }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+
+    <section class="section">
       <h2>{{ 'settings.language' | translate }}</h2>
       <mat-form-field appearance="outline">
         <mat-select [ngModel]="lang()" (ngModelChange)="setLang($event)">
@@ -38,7 +52,7 @@
       </mat-slide-toggle>
     </section>
 
-<section class="section">
+    <section class="section">
       <h2>{{ 'settings.accentColor' | translate }}</h2>
       <div class="accent-options">
         @for (a of accentOptions; track a) {
