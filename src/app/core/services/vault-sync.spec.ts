@@ -16,7 +16,17 @@ const newEntry = (title: string) => ({ title, url: '', username: 'u', password: 
 class FakeServer {
   row: VaultRow | null = null;
   offline = false;
+  failWrites = false;
+  heldWrites = 0;
+  private gate: Promise<void> = Promise.resolve();
   private n = 0;
+
+  /** Keep updates waiting, like a slow connection, until the returned function is called. */
+  holdWrites(): () => void {
+    let release!: () => void;
+    this.gate = new Promise((r) => (release = r));
+    return release;
+  }
 
   private write(user_id: string, blob: VaultBlob): string {
     this.row = { user_id, ...blob, updated_at: `v${++this.n}` };
@@ -36,6 +46,9 @@ class FakeServer {
   };
   updateVault = async (uid: string, version: string, blob: VaultBlob) => {
     this.check();
+    if (this.failWrites) throw new Error('write failed');
+    this.heldWrites++;
+    await this.gate;
     return this.row?.updated_at === version ? this.write(uid, blob) : null;
   };
 }
@@ -145,6 +158,23 @@ describe('saving the vault', () => {
       expect(await storedTitles(server)).toEqual(['A', 'B']);
     });
 
+    it('forgets the kept copy once a save that was running during the lock succeeds', async () => {
+      const release = server.holdWrites();
+      const saving = a.vault.addEntry(newEntry('A'));
+      await vi.waitFor(() => expect(server.heldWrites).toBe(1));
+      await a.vault.autoLock('/dashboard');
+      expect(a.vault.hasPendingChanges()).toBe(true);
+      release();
+      await saving;
+      expect(a.vault.hasPendingChanges()).toBe(false);
+
+      // Deleted elsewhere before the next unlock: it must stay deleted
+      await b.vault.addEntry(newEntry('B'));
+      await b.vault.deleteEntry(b.vault.entries().find((e) => e.title === 'A')!.id);
+      await a.vault.unlock(PASSCODE);
+      expect(a.titles()).toEqual(['B']);
+    });
+
     it('says so when offline changes cannot be read after the passcode changed elsewhere', async () => {
       server.offline = true;
       await a.vault.addEntry(newEntry('A'));
@@ -171,6 +201,14 @@ describe('saving the vault', () => {
     it('removes the biometric record, which holds the old key', async () => {
       await a.vault.changePasscode(PASSCODE, NEW_PASSCODE);
       expect(a.unregister).toHaveBeenCalledExactlyOnceWith('u1');
+    });
+
+    it('has nothing pending after a failed change of a fully saved vault', async () => {
+      await b.vault.addEntry(newEntry('B'));
+      server.failWrites = true;
+      await expect(a.vault.changePasscode(PASSCODE, NEW_PASSCODE)).rejects.toThrow();
+      expect(a.vault.hasPendingChanges()).toBe(false);
+      expect(a.titles()).toEqual(['B']);
     });
 
     it('tells a wrong passcode from a connection problem', async () => {

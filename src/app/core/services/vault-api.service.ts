@@ -11,7 +11,7 @@ export interface VaultRow {
 
 export type VaultBlob = Pick<VaultRow, 'salt' | 'encrypted' | 'iv'>;
 
-/** A hanging request must fail: auto-lock waits for the save that is in progress. */
+/** A hanging request must fail: the entry form saves before an auto-lock and waits for it. */
 export const VAULT_REQUEST_TIMEOUT_MS = 15_000;
 
 @Injectable({ providedIn: 'root' })

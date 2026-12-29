@@ -364,11 +364,12 @@ export class EntryForm implements OnInit, OnDestroy {
       if (entryId && this.vault.getEntry(entryId)) {
         await this.vault.updateEntry(entryId, payload);
       } else {
-        const newId = await this.vault.addEntry(payload);
-        if (!newId) return false;
-        // From now on this form edits the saved entry (no duplicate on the next save)
+        // From now on this form edits that entry, even if the vault locks before the save ends:
+        // no duplicate on the next save
+        const newId = crypto.randomUUID();
         this.id.set(newId);
         this.location.replaceState(`/vault/edit/${newId}`);
+        if (!(await this.vault.addEntry({ ...payload, id: newId }))) return false;
       }
     } finally {
       this.saving = false;

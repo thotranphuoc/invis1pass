@@ -23,8 +23,12 @@ interface PendingResume {
   autoSaved: boolean;
 }
 
+/** The caller may choose the id, to recognise the entry before the save has finished. */
+export type NewEntry = Omit<VaultEntry, 'id' | 'createdAt'> & { id?: string };
+
 /** One unlocked vault. `latest` is what the user sees, `synced` what the server has. */
 interface VaultSession {
+  id: symbol;
   uid: string;
   key: CryptoKey;
   salt: string;
@@ -35,6 +39,7 @@ interface VaultSession {
 
 /** Changes that never reached the server, encrypted with the vault key while locked. */
 interface UnsavedChanges {
+  session: symbol;
   uid: string;
   encrypted: string;
   iv: string;
@@ -133,7 +138,8 @@ export class VaultStateService {
     throw new WrongPasscodeError();
   }
 
-  private startSession(session: VaultSession): void {
+  private startSession(data: Omit<VaultSession, 'id'>): void {
+    const session: VaultSession = { id: Symbol(), ...data };
     this.session = session;
     this.unsaved = null;
     this.saveError.set(null);
@@ -233,7 +239,8 @@ export class VaultStateService {
     if (!s || s.latest === s.synced) return;
     try {
       const blob = await this.encryption.encrypt(JSON.stringify({ synced: s.synced, latest: s.latest }), s.key);
-      this.unsaved = { uid: s.uid, ...blob };
+      // The save that was running may have finished meanwhile
+      if (s.latest !== s.synced) this.unsaved = { session: s.id, uid: s.uid, ...blob };
     } catch (err) {
       await this.errorLog.log(err, 'before_lock');
     }
@@ -319,6 +326,8 @@ export class VaultStateService {
       if (version) {
         s.version = version;
         s.synced = sent;
+        // Locked while this save was running: the copy kept for later is on the server now
+        if (s.latest === sent && this.unsaved?.session === s.id) this.unsaved = null;
         return;
       }
       const row = await this.vaultApi.getVault();
@@ -332,7 +341,9 @@ export class VaultStateService {
   /** Merge a newer server row into the session. */
   private async pull(s: VaultSession, row: VaultRow, key: CryptoKey): Promise<void> {
     const remote = await this.decryptRow(row, key);
-    s.latest = mergeVaults(s.synced, s.latest, remote);
+    const merged = mergeVaults(s.synced, s.latest, remote);
+    // Same object = nothing left to save
+    s.latest = JSON.stringify(merged) === JSON.stringify(remote) ? remote : merged;
     s.synced = remote;
     s.version = row.updated_at;
     if (this.session === s) this.payload.set(s.latest);
@@ -350,16 +361,16 @@ export class VaultStateService {
   }
 
   /** Returns the new entry id. */
-  async addEntry(entry: Omit<VaultEntry, 'id' | 'createdAt'>): Promise<string | null> {
+  async addEntry(entry: NewEntry): Promise<string | null> {
     return (await this.addEntries([entry]))?.[0] ?? null;
   }
 
   /** Add all entries with a single save. Returns their ids, or null when the vault is locked. */
-  async addEntries(entries: Omit<VaultEntry, 'id' | 'createdAt'>[]): Promise<string[] | null> {
+  async addEntries(entries: NewEntry[]): Promise<string[] | null> {
     const p = this.currentPayload;
     if (!p) return null;
     const createdAt = Date.now();
-    const added = entries.map((e): VaultEntry => ({ ...e, id: crypto.randomUUID(), createdAt }));
+    const added = entries.map((e): VaultEntry => ({ ...e, id: e.id ?? crypto.randomUUID(), createdAt }));
     await this.writePayload({ ...p, entries: [...p.entries, ...added] });
     return added.map((e) => e.id);
   }
