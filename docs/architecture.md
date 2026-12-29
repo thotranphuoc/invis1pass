@@ -12,7 +12,7 @@ Quản lý mật khẩu cá nhân theo mô hình zero-knowledge: mã hóa và gi
 | --- | --- | --- |
 | Mã hóa | PBKDF2-SHA256 sinh khóa từ passcode, AES-256-CBC cho vault | `src/app/core/services/encryption.service.ts` |
 | Trạng thái vault | Giữ khóa và dữ liệu rõ trong bộ nhớ, lưu, khóa, khôi phục bản nháp | `src/app/core/services/vault-state.service.ts` |
-| Mở khóa sinh trắc | WebAuthn, lưu khóa đã bọc theo thiết bị | `src/app/core/services/biometric.service.ts` |
+| Mở khóa sinh trắc | WebAuthn PRF: khóa bọc sinh ra ở mỗi lần quét, không lưu (D-003) | `src/app/core/services/biometric.service.ts` |
 | Đăng nhập | Supabase Auth, email và mật khẩu | `src/app/core/services/auth.service.ts` |
 | Màn hình | login, signup, passcode, dashboard, entry-form, health, settings | `src/app/features/` |
 | Backup email | Gửi blob đã mã hóa tới email dự phòng, theo cron hoặc bấm tay | `supabase/functions/send-vault-backup/` |

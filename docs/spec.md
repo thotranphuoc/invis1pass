@@ -9,6 +9,7 @@
 ## Điểm code đang khác đặc tả (cần xác nhận)
 
 - Mục 2: đặc tả chỉ cho đăng nhập Google; code dùng email và mật khẩu.
+- Mục 6 và 17: khi bật sinh trắc, localStorage có thêm khóa vault đã mã hóa. Chìa mở nó do thiết bị sinh ra sau khi quét, không được lưu (xem D-003 trong `docs/decisions.md`).
 - Mục 10: file mẫu CSV xuất ra không có hai dòng chú thích đầu như đặc tả.
 - Đặc tả chưa có: TOTP và quét QR, Health, lịch sử mật khẩu, ghi chú, sinh trắc, backup qua email.
 

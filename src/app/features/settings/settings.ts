@@ -119,7 +119,8 @@ export class Settings implements OnInit {
   readonly backupError = signal(false);
 
   readonly biometricAvailable = signal(this.biometric.isAvailable());
-  readonly biometricRegistered = signal(this.biometric.isRegistered());
+  readonly biometricRegistered = signal(this.biometric.isRegistered(this.auth.user()?.id));
+  readonly passcodeChangeAdvised = this.biometric.passcodeChangeAdvised;
 
   readonly autoLockOptions = this.settings.autoLockOptions;
   readonly clipboardClearOptions = this.settings.clipboardClearOptions;
@@ -280,8 +281,9 @@ export class Settings implements OnInit {
       this.changePasscodeCurrent.set('');
       this.changePasscodeNew.set('');
       this.changePasscodeConfirm.set('');
+      this.biometric.clearPasscodeChangeAdvice();
       if (this.biometricRegistered()) {
-        this.biometricRegistered.set(this.biometric.isRegistered());
+        this.biometricRegistered.set(this.biometric.isRegistered(this.auth.user()?.id));
         this.snackBar.open(
           this.i18n.translate('biometric.removedAfterPasscodeChange'),
           this.i18n.translate('common.ok'),
@@ -476,7 +478,8 @@ export class Settings implements OnInit {
   }
 
   removeBiometric(): void {
-    this.biometric.unregister();
+    const uid = this.auth.user()?.id;
+    if (uid) this.biometric.unregister(uid);
     this.biometricRegistered.set(false);
   }
 

@@ -38,6 +38,10 @@
         @if (hasVault() === null) { {{ 'common.loading' | translate }} }
       </p>
 
+      @if (biometricUpgraded()) {
+        <p class="ip-auth-tagline">{{ 'biometric.upgraded' | translate }}</p>
+      }
+
       <!-- Biometric button (re-open only, not during vault creation) -->
       @if (!isCreating() && biometricRegistered() && biometricAvailable()) {
         <div class="biometric-section">

@@ -110,7 +110,7 @@ export class VaultStateService {
       data = await this.decryptRow(row, vaultKey);
     } catch {
       // Passcode changed on another device: this record can never work again
-      this.biometric.unregister();
+      this.biometric.unregister(row.user_id);
       throw new VaultKeyMismatchError('biometric.outdated');
     }
     await this.openSession(vaultKey, row, data);
@@ -417,7 +417,7 @@ export class VaultStateService {
     if (!s) throw new Error('Vault not unlocked');
     await this.enqueue(() => this.reencrypt(s, currentPasscode, newPasscode));
     // The biometric record wraps the old key, which no longer opens the vault
-    this.biometric.unregister();
+    this.biometric.unregister(s.uid);
   }
 
   private async reencrypt(s: VaultSession, currentPasscode: string, newPasscode: string): Promise<void> {

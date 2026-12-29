@@ -196,7 +196,10 @@
     "notAvailable": "Not available on this device or browser",
     "remove": "Remove biometric",
     "outdated": "The passcode has changed, so biometric unlock was turned off. Enter your passcode to turn it on again.",
-    "removedAfterPasscodeChange": "Passcode changed. Biometric unlock was turned off; you can turn it on again the next time you enter your passcode."
+    "removedAfterPasscodeChange": "Passcode changed. Biometric unlock was turned off; you can turn it on again the next time you enter your passcode.",
+    "unsupported": "This device or browser does not support the secure biometric unlock InvisiPass needs. Keep using your passcode.",
+    "upgraded": "Biometric unlock was upgraded. Enter your passcode, change it in Settings to create a new key, then turn biometric unlock on again the next time you unlock.",
+    "changePasscodeAdvice": "Biometric unlock on this device used the old storage format. Change your passcode to create a new vault key."
   },
   "health": {
     "title": "Health",

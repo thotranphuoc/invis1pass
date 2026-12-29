@@ -158,7 +158,7 @@ describe('saving the vault', () => {
   describe('changing the passcode', () => {
     it('removes the biometric record, which holds the old key', async () => {
       await a.vault.changePasscode(PASSCODE, NEW_PASSCODE);
-      expect(a.unregister).toHaveBeenCalledOnce();
+      expect(a.unregister).toHaveBeenCalledExactlyOnceWith('u1');
     });
 
     it('keeps the biometric record when the current passcode is wrong', async () => {
@@ -194,7 +194,7 @@ describe('saving the vault', () => {
       c.vault.lock();
       await a.vault.changePasscode(PASSCODE, NEW_PASSCODE);
       await expect(c.vault.unlockWithKey(oldKey)).rejects.toBeInstanceOf(VaultKeyMismatchError);
-      expect(c.unregister).toHaveBeenCalledOnce();
+      expect(c.unregister).toHaveBeenCalledExactlyOnceWith('u1');
     });
 
     it('keeps the biometric record when the server cannot be reached', async () => {

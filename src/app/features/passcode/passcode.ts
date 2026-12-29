@@ -10,12 +10,14 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { VaultKeyMismatchError, VaultStateService } from '../../core/services/vault-state.service';
 import { VaultApiService } from '../../core/services/vault-api.service';
-import { BiometricService } from '../../core/services/biometric.service';
+import { BiometricService, BiometricUnsupportedError } from '../../core/services/biometric.service';
+import { I18nService } from '../../core/services/i18n.service';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
@@ -42,6 +44,8 @@ export class Passcode implements OnInit {
   private readonly vaultApi = inject(VaultApiService);
   private readonly biometric = inject(BiometricService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nService);
+  private readonly snackBar = inject(MatSnackBar);
 
   readonly passcode = signal('');
   readonly confirmPasscode = signal('');
@@ -55,6 +59,9 @@ export class Passcode implements OnInit {
   readonly biometricRegistered = signal(false);
   readonly biometricLoading = signal(false);
   readonly offerBiometricRegister = signal(false);
+  readonly biometricUpgraded = computed(
+    () => this.biometric.passcodeChangeAdvised() && !this.biometricRegistered()
+  );
 
   get userEmail(): string | undefined {
     return this.auth.userEmail() ?? undefined;
@@ -62,7 +69,7 @@ export class Passcode implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.biometricAvailable.set(this.biometric.isAvailable());
-    this.biometricRegistered.set(this.biometric.isRegistered());
+    this.biometricRegistered.set(this.biometric.isRegistered(this.auth.user()?.id));
 
     const row = await this.vaultApi.getVault();
     this.hasVault.set(!!row);
@@ -74,10 +81,12 @@ export class Passcode implements OnInit {
   }
 
   async tryBiometricUnlock(): Promise<void> {
+    const uid = this.auth.user()?.id;
+    if (!uid) return;
     this.biometricLoading.set(true);
     this.error.set('');
     try {
-      const key = await this.biometric.authenticate();
+      const key = await this.biometric.authenticate(uid);
       await this.vault.unlockWithKey(key);
       this.goAfterUnlock();
     } catch (err) {
@@ -138,15 +147,18 @@ export class Passcode implements OnInit {
   async acceptBiometricRegister(): Promise<void> {
     const key = this.vault.getCurrentKey();
     const email = this.auth.userEmail() ?? 'user';
-    if (!key) return;
+    const uid = this.auth.user()?.id;
+    if (!key || !uid) return;
     this.biometricLoading.set(true);
     try {
-      await this.biometric.register(key, email);
+      await this.biometric.register(key, uid, email);
       this.biometricRegistered.set(true);
       this.offerBiometricRegister.set(false);
       this.goAfterUnlock();
-    } catch {
-      this.error.set('biometric.registerFailed');
+    } catch (err) {
+      // The vault is open, so this screen closes: say it in a snackbar
+      const reason = err instanceof BiometricUnsupportedError ? err.message : 'biometric.registerFailed';
+      this.snackBar.open(this.i18n.translate(reason), this.i18n.translate('common.ok'), { duration: 8000 });
       this.offerBiometricRegister.set(false);
       this.goAfterUnlock();
     } finally {

@@ -20,6 +20,17 @@
 
 (Các quyết định thật bắt đầu từ đây, mục mới nhất ở trên cùng.)
 
+### D-003: Mở khóa sinh trắc dùng WebAuthn PRF
+
+- **Ngày:** 2026-12-29
+- **Người quyết định:** chủ dự án
+- **Trạng thái:** Đang áp dụng
+- **Bối cảnh:** Mở khóa sinh trắc cần một khóa vault lưu trên thiết bị, mà việc mở nó phải thật sự phụ thuộc vào bước quét.
+- **Quyết định:** Khóa bọc được sinh từ đầu ra PRF của passkey qua HKDF ở mỗi lần quét và không được lưu. Bản ghi `invisipass_biometric_v2:<uid>` gắn với user. Bản ghi định dạng cũ bị xóa khi mở app.
+- **Lý do:** Dữ liệu trong localStorage không đủ để mở vault nếu thiếu thiết bị và bước quét.
+- **Phương án đã loại:** Dùng cách lưu khác khi thiết bị không có PRF (yếu hơn mà người dùng không biết); `user.id` cố định cho passkey (ghi đè passkey đồng bộ của thiết bị khác).
+- **Hệ quả:** Thiết bị không có PRF chỉ dùng passcode; app không mời lại cho tới khi trình duyệt cập nhật. Người từng bật sinh trắc phải bật lại và nên đổi passcode. PRF không bảo vệ vault đang mở trước mã độc chạy trong trang.
+
 ### D-002: Lưu vault có kiểm tra phiên bản và gộp ba chiều
 
 - **Ngày:** 2026-12-29

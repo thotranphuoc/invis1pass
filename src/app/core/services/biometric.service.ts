@@ -1,37 +1,39 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 /**
- * Biometric unlock using WebAuthn + AES-GCM key wrapping.
+ * Biometric unlock using the WebAuthn PRF extension.
  *
- * Flow (setup, once after passcode unlock):
- *   1. Export the live CryptoKey as raw bytes (extractable key needed — see VaultStateService)
- *   2. Generate a random AES-GCM "wrapping key" and IV
- *   3. Encrypt the vault key bytes with wrapping key  →  "wrapped key"
- *   4. Register a WebAuthn credential (creates a passkey backed by biometric/device PIN)
- *   5. Persist { credentialId, wrappedKey, wrapIv, wrapKey } in localStorage
- *      - wrapKey itself is stored as raw bytes — security relies on OS protecting
- *        the WebAuthn credential; without a successful biometric the user cannot
- *        know they need to retrieve it (the wrapping key is useless without the vault key,
- *        and the vault key is useless without the salt+encrypted blob on the server).
- *      - A determined attacker with full localStorage access could attempt an offline
- *        attack on the wrapped key; this is the accepted trade-off for Hướng A.
+ * The authenticator computes a secret (PRF output) that it only releases after a successful
+ * biometric / device-PIN check. That secret, run through HKDF, is the key that wraps the vault key.
+ * It is never stored: localStorage holds only the credential id, a random PRF salt and the
+ * wrapped vault key, which cannot be opened without the authenticator.
  *
- * Flow (unlock):
- *   1. Retrieve credential id from localStorage
- *   2. Issue WebAuthn assertion challenge → browser shows biometric/device-PIN prompt
- *   3. On success: unwrap vault key from localStorage → return CryptoKey
- *   4. VaultStateService uses the key to decrypt the vault (no server round-trip for key)
- *
- * Note: vault must still be fetched from Supabase to get salt/encrypted/iv.
+ * A device without PRF support cannot use biometric unlock; there is no weaker fallback.
+ * The vault must still be fetched from Supabase to get salt/encrypted/iv.
  */
 
-const LS_KEY = 'invisipass_biometric_v1';
+const LS_PREFIX = 'invisipass_biometric_v2:';
+/** Record format before PRF. It is deleted on startup and never used to unlock. */
+const LS_LEGACY = 'invisipass_biometric_v1';
+/** Set when a legacy record was deleted, until the user changes the passcode. */
+const LS_UPGRADED = 'invisipass_biometric_upgraded';
+/** User agent on which PRF turned out to be missing; a browser update makes us try again. */
+const LS_NO_PRF = 'invisipass_biometric_no_prf';
+
+const HKDF_INFO = 'InvisiPass biometric vault key v2';
 
 interface BiometricRecord {
-  credentialId: string;   // base64url
-  wrapKey: string;        // base64 raw AES-GCM key bytes
-  wrapIv: string;         // base64 IV
-  wrappedVaultKey: string; // base64 encrypted vault key bytes
+  credentialId: string; // base64url
+  prfSalt: string; // base64
+  iv: string; // base64
+  wrappedVaultKey: string; // base64
+}
+
+/** This device or browser cannot derive a key from the biometric check. */
+export class BiometricUnsupportedError extends Error {
+  constructor() {
+    super('biometric.unsupported');
+  }
 }
 
 function bufferToBase64(buf: ArrayBuffer): string {
@@ -57,55 +59,68 @@ function base64urlToBuffer(b64url: string): ArrayBuffer {
   return base64ToBuffer(b64);
 }
 
+function randomBytes(length: number): Uint8Array<ArrayBuffer> {
+  return crypto.getRandomValues(new Uint8Array(length));
+}
+
+function toArrayBuffer(source: BufferSource): ArrayBuffer {
+  return source instanceof ArrayBuffer
+    ? source
+    : (new Uint8Array(source.buffer, source.byteOffset, source.byteLength).slice().buffer as ArrayBuffer);
+}
+
+function prfOutput(credential: PublicKeyCredential): ArrayBuffer | null {
+  const first = credential.getClientExtensionResults().prf?.results?.first;
+  return first ? toArrayBuffer(first) : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BiometricService {
-  /** True if WebAuthn is available in this browser/device. */
+  /** True after a legacy record was removed: the user should change the passcode. */
+  readonly passcodeChangeAdvised = signal(false);
+
+  constructor() {
+    if (localStorage.getItem(LS_LEGACY) !== null) {
+      localStorage.setItem(LS_UPGRADED, '1');
+      localStorage.removeItem(LS_LEGACY);
+    }
+    this.passcodeChangeAdvised.set(localStorage.getItem(LS_UPGRADED) !== null);
+  }
+
+  /** Call after the passcode was changed: a key from a legacy record no longer opens the vault. */
+  clearPasscodeChangeAdvice(): void {
+    localStorage.removeItem(LS_UPGRADED);
+    this.passcodeChangeAdvised.set(false);
+  }
+
+  /** True if WebAuthn is available and this browser is not known to lack PRF. */
   isAvailable(): boolean {
     return typeof window !== 'undefined' &&
       !!window.PublicKeyCredential &&
-      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function';
+      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function' &&
+      localStorage.getItem(LS_NO_PRF) !== navigator.userAgent;
   }
 
-  /** True if user has already registered biometric for this device. */
-  isRegistered(): boolean {
-    return !!localStorage.getItem(LS_KEY);
+  /** True if this user has registered biometric on this device. */
+  isRegistered(uid: string | undefined): boolean {
+    return !!uid && localStorage.getItem(LS_PREFIX + uid) !== null;
   }
 
   /**
    * Register biometric. Call once after successful passcode unlock.
+   * Some authenticators return the PRF output only on a second prompt.
    * @param vaultKey - the current live CryptoKey (must be extractable)
    * @param userEmail - shown in the WebAuthn prompt
    */
-  async register(vaultKey: CryptoKey, userEmail: string): Promise<void> {
-    // 1. Export vault key as raw bytes
-    const rawVaultKey = await crypto.subtle.exportKey('raw', vaultKey);
-
-    // 2. Generate a random AES-GCM wrapping key
-    const wrapKey = await crypto.subtle.generateKey(
-      { name: 'AES-GCM', length: 256 },
-      true,
-      ['encrypt', 'decrypt']
-    );
-    const wrapIvBytes = crypto.getRandomValues(new Uint8Array(12));
-    const wrapIv = wrapIvBytes.buffer.slice(0) as ArrayBuffer;
-
-    // 3. Wrap the vault key
-    const wrappedVaultKey = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: wrapIv },
-      wrapKey,
-      rawVaultKey
-    );
-
-    // 4. Register WebAuthn credential (platform authenticator = Face ID / Touch ID / Windows Hello)
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const userId = crypto.getRandomValues(new Uint8Array(16));
-
+  async register(vaultKey: CryptoKey, uid: string, userEmail: string): Promise<void> {
+    const prfSalt = randomBytes(32);
     const credential = await navigator.credentials.create({
       publicKey: {
-        challenge,
+        challenge: randomBytes(32),
         rp: { name: 'InvisiPass', id: location.hostname },
         user: {
-          id: userId,
+          // Random on purpose: a fixed id would replace the synced passkey other devices rely on
+          id: randomBytes(16),
           name: userEmail,
           displayName: 'InvisiPass Vault',
         },
@@ -119,78 +134,107 @@ export class BiometricService {
           residentKey: 'preferred',
         },
         timeout: 60000,
+        extensions: { prf: { eval: { first: prfSalt } } },
       },
     }) as PublicKeyCredential | null;
-
     if (!credential) throw new Error('biometric.registerFailed');
 
-    // 5. Export wrapping key and persist everything
-    const rawWrapKey = await crypto.subtle.exportKey('raw', wrapKey);
+    const credentialId = bufferToBase64url(credential.rawId);
+    let secret = prfOutput(credential);
+    if (!secret && credential.getClientExtensionResults().prf?.enabled !== false) {
+      secret = await this.evaluatePrf(credentialId, prfSalt);
+    }
+    if (!secret) {
+      localStorage.setItem(LS_NO_PRF, navigator.userAgent);
+      throw new BiometricUnsupportedError();
+    }
+
+    const iv = randomBytes(12);
+    const rawVaultKey = await crypto.subtle.exportKey('raw', vaultKey);
+    const wrappedVaultKey = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: this.binding(uid, credentialId) },
+      await this.deriveWrappingKey(secret, prfSalt),
+      rawVaultKey
+    );
+    new Uint8Array(rawVaultKey).fill(0);
 
     const record: BiometricRecord = {
-      credentialId: bufferToBase64url(credential.rawId),
-      wrapKey: bufferToBase64(rawWrapKey),
-      wrapIv: bufferToBase64(wrapIv),
+      credentialId,
+      prfSalt: bufferToBase64(prfSalt.buffer),
+      iv: bufferToBase64(iv.buffer),
       wrappedVaultKey: bufferToBase64(wrappedVaultKey),
     };
-    localStorage.setItem(LS_KEY, JSON.stringify(record));
+    localStorage.setItem(LS_PREFIX + uid, JSON.stringify(record));
   }
 
   /**
    * Authenticate with biometric and return the unwrapped vault CryptoKey.
-   * Throws if biometric fails or record is missing.
+   * Throws if biometric fails or this user has no record on this device.
    */
-  async authenticate(): Promise<CryptoKey> {
-    const raw = localStorage.getItem(LS_KEY);
+  async authenticate(uid: string): Promise<CryptoKey> {
+    const raw = localStorage.getItem(LS_PREFIX + uid);
     if (!raw) throw new Error('biometric.notRegistered');
     const record: BiometricRecord = JSON.parse(raw);
+    const prfSalt = new Uint8Array(base64ToBuffer(record.prfSalt));
 
-    // 1. WebAuthn assertion
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const assertion = await navigator.credentials.get({
-      publicKey: {
-        challenge,
-        rpId: location.hostname,
-        allowCredentials: [
-          {
-            type: 'public-key',
-            id: base64urlToBuffer(record.credentialId),
-          },
-        ],
-        userVerification: 'required',
-        timeout: 60000,
-      },
-    }) as PublicKeyCredential | null;
-
-    if (!assertion) throw new Error('biometric.authFailed');
-
-    // 2. Unwrap vault key using stored wrapping key
-    const wrapKey = await crypto.subtle.importKey(
-      'raw',
-      base64ToBuffer(record.wrapKey),
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['decrypt']
-    );
+    const secret = await this.evaluatePrf(record.credentialId, prfSalt);
+    if (!secret) throw new Error('biometric.authFailed');
 
     const rawVaultKey = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: base64ToBuffer(record.wrapIv) },
-      wrapKey,
+      {
+        name: 'AES-GCM',
+        iv: base64ToBuffer(record.iv),
+        additionalData: this.binding(uid, record.credentialId),
+      },
+      await this.deriveWrappingKey(secret, prfSalt),
       base64ToBuffer(record.wrappedVaultKey)
     );
-
-    // 3. Import as AES-CBC key matching the vault encryption scheme
-    return crypto.subtle.importKey(
+    // AES-CBC key matching the vault encryption scheme
+    const vaultKey = await crypto.subtle.importKey(
       'raw',
       rawVaultKey,
       { name: 'AES-CBC', length: 256 },
       false,
       ['encrypt', 'decrypt']
     );
+    new Uint8Array(rawVaultKey).fill(0);
+    return vaultKey;
   }
 
-  /** Remove biometric registration from this device. */
-  unregister(): void {
-    localStorage.removeItem(LS_KEY);
+  /** Remove this user's biometric registration from this device. */
+  unregister(uid: string): void {
+    localStorage.removeItem(LS_PREFIX + uid);
+  }
+
+  /** Show the biometric prompt; null when the authenticator gives no PRF output. */
+  private async evaluatePrf(credentialId: string, prfSalt: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer | null> {
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: randomBytes(32),
+        rpId: location.hostname,
+        allowCredentials: [{ type: 'public-key', id: base64urlToBuffer(credentialId) }],
+        userVerification: 'required',
+        timeout: 60000,
+        extensions: { prf: { eval: { first: prfSalt } } },
+      },
+    }) as PublicKeyCredential | null;
+    if (!assertion) throw new Error('biometric.authFailed');
+    return prfOutput(assertion);
+  }
+
+  private async deriveWrappingKey(secret: ArrayBuffer, prfSalt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
+    const base = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt: prfSalt, info: new TextEncoder().encode(HKDF_INFO) },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  /** Authenticated with the wrapped key, so a record cannot be moved to another user or credential. */
+  private binding(uid: string, credentialId: string): Uint8Array<ArrayBuffer> {
+    return new TextEncoder().encode(`${uid}|${credentialId}`);
   }
 }

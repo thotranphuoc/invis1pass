@@ -119,6 +119,9 @@
 
     <section class="section">
       <h2>{{ 'settings.changePasscode' | translate }}</h2>
+      @if (passcodeChangeAdvised()) {
+        <p class="section-hint">{{ 'biometric.changePasscodeAdvice' | translate }}</p>
+      }
       <form (ngSubmit)="changePasscodeSubmit()" class="passcode-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'settings.currentPasscode' | translate }}</mat-label>

@@ -196,7 +196,10 @@
     "notAvailable": "Không khả dụng trên thiết bị hoặc trình duyệt này",
     "remove": "Xóa sinh trắc học",
     "outdated": "Mã bảo vệ đã đổi nên mở khóa sinh trắc học đã tắt. Nhập mã bảo vệ để bật lại.",
-    "removedAfterPasscodeChange": "Đã đổi mã bảo vệ. Mở khóa sinh trắc học đã tắt, bạn có thể bật lại ở lần nhập mã tiếp theo."
+    "removedAfterPasscodeChange": "Đã đổi mã bảo vệ. Mở khóa sinh trắc học đã tắt, bạn có thể bật lại ở lần nhập mã tiếp theo.",
+    "unsupported": "Thiết bị hoặc trình duyệt này không hỗ trợ kiểu mở khóa sinh trắc học an toàn mà InvisiPass cần. Hãy tiếp tục dùng mã bảo vệ.",
+    "upgraded": "Mở khóa sinh trắc học đã được nâng cấp. Nhập mã bảo vệ, đổi mã trong Cài đặt để tạo khóa mới, rồi bật lại sinh trắc học ở lần mở khóa sau.",
+    "changePasscodeAdvice": "Mở khóa sinh trắc học trên thiết bị này từng dùng kiểu lưu cũ. Hãy đổi mã bảo vệ để tạo khóa mới cho kho."
   },
   "health": {
     "title": "Sức khỏe",
