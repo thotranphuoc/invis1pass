@@ -11,6 +11,7 @@
     "error": "Invalid email or password."
   },
   "auth": {
+    "signOutFailed": "Could not sign out because the server cannot be reached. Try again when you are online.",
     "email": "Email",
     "password": "Password",
     "confirmPassword": "Confirm password",

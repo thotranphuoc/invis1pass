@@ -369,7 +369,7 @@ export class Settings implements OnInit {
     await this.vault.mergePayload({ entries: validEntries, folders: validFolders });
     this.importCsvResult.set(
       this.vault.hasUnsavedChanges()
-        ? this.i18n.translate('settings.importNotSaved', { count: `${validEntries.length}` })
+        ? this.notSavedMessage(validEntries.length)
         : this.i18n.translate('settings.importVaultSuccess')
     );
   }
@@ -383,6 +383,14 @@ export class Settings implements OnInit {
     a.download = 'invisipass-import-template.csv';
     a.click();
     URL.revokeObjectURL(a.href);
+  }
+
+  private notSavedMessage(count: number): string {
+    const err = this.vault.saveError();
+    // After a passcode change elsewhere, a later save cannot succeed either
+    return err === 'vault.passcodeChangedElsewhere'
+      ? this.i18n.translate(err)
+      : this.i18n.translate('settings.importNotSaved', { count: `${count}` });
   }
 
   async importCsv(file: File): Promise<void> {
@@ -433,7 +441,7 @@ export class Settings implements OnInit {
       // One save for the whole file: an auto-lock halfway must not drop the remaining rows
       await this.vault.addEntries(newEntries);
       if (this.vault.hasUnsavedChanges()) {
-        this.importCsvResult.set(this.i18n.translate('settings.importNotSaved', { count: `${newEntries.length}` }));
+        this.importCsvResult.set(this.notSavedMessage(newEntries.length));
         return;
       }
     }

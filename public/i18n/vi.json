@@ -11,6 +11,7 @@
     "error": "Email hoặc mật khẩu không đúng."
   },
   "auth": {
+    "signOutFailed": "Chưa đăng xuất được vì không kết nối được máy chủ. Thử lại khi có mạng.",
     "email": "Email",
     "password": "Mật khẩu",
     "confirmPassword": "Xác nhận mật khẩu",
