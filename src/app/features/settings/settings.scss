@@ -245,3 +245,33 @@
     }
   }
 }
+
+.email-backup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .email-backup-email { flex: 2 1 240px; }
+  .email-backup-frequency { flex: 1 1 160px; }
+}
+
+.backup-error {
+  color: var(--mat-sys-error, #d32f2f);
+}
+
+.email-backup-status {
+  margin: 0.75rem 0 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--ml-text-sm);
+  color: var(--ml-text-muted);
+
+  p { margin: 0; }
+  .import-result { margin-top: 0.25rem; }
+}
+
+.backup-warn {
+  color: var(--ml-warning, #b45309);
+  font-weight: var(--ml-weight-medium);
+}

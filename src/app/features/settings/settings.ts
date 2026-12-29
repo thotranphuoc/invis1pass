@@ -3,7 +3,10 @@ import {
   Component,
   inject,
   signal,
+  computed,
+  OnInit,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { VaultStateService } from '../../core/services/vault-state.service';
@@ -12,6 +15,11 @@ import { EncryptionService } from '../../core/services/encryption.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { BiometricService } from '../../core/services/biometric.service';
 import { I18nService } from '../../core/services/i18n.service';
+import {
+  BackupSettingsApiService,
+  BACKUP_FREQUENCIES,
+  type BackupFrequency,
+} from '../../core/services/backup-settings-api.service';
 import type { VaultPayload } from '../../core/models';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -28,6 +36,9 @@ import { PromptDialogComponent } from '../../shared/dialog/prompt-dialog.compone
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 @Component({
   selector: 'app-settings',
@@ -48,12 +59,13 @@ import { firstValueFrom } from 'rxjs';
     FormsModule,
     TranslatePipe,
     RouterLink,
+    DatePipe,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Settings {
+export class Settings implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly vault = inject(VaultStateService);
   private readonly vaultApi = inject(VaultApiService);
@@ -63,6 +75,7 @@ export class Settings {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly backupApi = inject(BackupSettingsApiService);
 
   readonly newFolderName = signal('');
   readonly changePasscodeCurrent = signal('');
@@ -70,6 +83,37 @@ export class Settings {
   readonly changePasscodeConfirm = signal('');
   readonly changePasscodeError = signal('');
   readonly importCsvResult = signal('');
+
+  // Scheduled email backup (to a separate backup email, not the login email)
+  readonly backupFrequencies = BACKUP_FREQUENCIES;
+  readonly backupEmail = signal('');
+  readonly backupFrequency = signal<BackupFrequency>('weekly');
+  readonly backupLastSentAt = signal<string | null>(null);
+  // What is actually stored on the server — the cron job uses these, not the form fields
+  readonly backupSavedEmail = signal('');
+  readonly backupSavedFrequency = signal<BackupFrequency | null>(null);
+  readonly backupDirty = computed(
+    () =>
+      this.backupEmail().trim() !== this.backupSavedEmail() ||
+      this.backupFrequency() !== this.backupSavedFrequency()
+  );
+  /** When the daily cron (01:00 UTC) will next send — mirrors isDue() in the Edge Function. */
+  readonly backupNextAutoAt = computed(() => {
+    const freq = this.backupSavedFrequency();
+    const days = freq === 'daily' ? 1 : freq === 'weekly' ? 7 : freq === 'monthly' ? 30 : 0;
+    if (!days) return null;
+    const last = this.backupLastSentAt();
+    const now = Date.now();
+    const earliest = last ? new Date(last).getTime() + days * DAY_MS - 2 * HOUR_MS : now;
+    const next = new Date(Math.max(earliest, now));
+    const run = Date.UTC(next.getUTCFullYear(), next.getUTCMonth(), next.getUTCDate(), 1);
+    return new Date(run >= next.getTime() ? run : run + DAY_MS);
+  });
+  readonly backupLastStatus = signal<string | null>(null);
+  readonly backupSaved = signal(false);
+  readonly backupBusy = signal(false);
+  readonly backupMessage = signal('');
+  readonly backupError = signal(false);
 
   readonly biometricAvailable = signal(this.biometric.isAvailable());
   readonly biometricRegistered = signal(this.biometric.isRegistered());
@@ -85,6 +129,74 @@ export class Settings {
   readonly customAccentHex = this.settings.currentCustomAccentHex;
   readonly folders = this.vault.folders;
   readonly customColorId = 'ip-settings-custom-accent';
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const row = await this.backupApi.getSettings();
+      if (row) {
+        this.backupEmail.set(row.email);
+        this.backupFrequency.set(row.frequency);
+        this.backupSavedEmail.set(row.email);
+        this.backupSavedFrequency.set(row.frequency);
+        this.backupLastSentAt.set(row.last_sent_at);
+        this.backupLastStatus.set(row.last_status);
+        this.backupSaved.set(true);
+      }
+    } catch {
+      // Table missing / offline — section still usable, save will report the error
+    }
+  }
+
+  private setBackupMessage(key: string, isError: boolean): void {
+    this.backupMessage.set(this.i18n.translate(key));
+    this.backupError.set(isError);
+  }
+
+  async saveBackupSettings(): Promise<void> {
+    const email = this.backupEmail().trim();
+    const uid = this.auth.user()?.id;
+    if (!uid) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.setBackupMessage('settings.emailBackupInvalidEmail', true);
+      return;
+    }
+    if (email.toLowerCase() === (this.auth.userEmail() ?? '').toLowerCase()) {
+      this.setBackupMessage('settings.emailBackupSameAsLogin', true);
+      return;
+    }
+    this.backupBusy.set(true);
+    try {
+      await this.backupApi.upsertSettings(uid, email, this.backupFrequency());
+      this.backupEmail.set(email);
+      this.backupSavedEmail.set(email);
+      this.backupSavedFrequency.set(this.backupFrequency());
+      this.backupSaved.set(true);
+      this.setBackupMessage('settings.emailBackupSaved', false);
+    } catch {
+      this.setBackupMessage('settings.emailBackupSaveError', true);
+    } finally {
+      this.backupBusy.set(false);
+    }
+  }
+
+  async sendBackupNow(): Promise<void> {
+    this.backupBusy.set(true);
+    this.backupMessage.set('');
+    try {
+      const err = await this.backupApi.sendNow();
+      if (!err) {
+        this.backupLastSentAt.set(new Date().toISOString());
+        this.backupLastStatus.set('ok');
+        this.setBackupMessage('settings.emailBackupSent', false);
+      } else if (err === 'rate_limited') {
+        this.setBackupMessage('settings.emailBackupRateLimited', true);
+      } else {
+        this.setBackupMessage('settings.emailBackupSendError', true);
+      }
+    } finally {
+      this.backupBusy.set(false);
+    }
+  }
 
   setAutoLock(m: number): void {
     this.settings.setAutoLock(m);
