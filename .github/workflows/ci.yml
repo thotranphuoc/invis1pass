@@ -1,0 +1,65 @@
+name: CI
+
+# Giữ CI rẻ (repo private gói Free chỉ có ~2.000 phút/tháng):
+# - Không chạy lại khi merge vào main: PR đã xanh rồi. Chạy tay bằng workflow_dispatch khi cần.
+# - Push mới vào cùng nhánh hủy lượt cũ (concurrency).
+# - PR chỉ sửa tài liệu thì bỏ qua job nặng. Dự án nên thu hẹp bộ lọc ở job "changes" theo cấu trúc thư mục của mình.
+# - Nếu thêm bước upload artifact: chỉ khi chạy tay (if: github.event_name == 'workflow_dispatch') và retention-days: 1.
+# - Nếu bật branch protection với required check: giữ lọc bằng if: theo job, không dùng paths-ignore ở cấp workflow.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Xác định phạm vi thay đổi
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.f.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: f
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            files='.github/workflows/ci.yml' # chạy tay: bật tất cả
+          else
+            # HEAD là merge commit của PR; HEAD^1 là đầu nhánh đích.
+            files=$(git diff --name-only HEAD^1 HEAD)
+          fi
+          echo "$files"
+          docs='\.md$|^docs/|^\.github/(ISSUE_TEMPLATE/|pull_request_template\.md|CODEOWNERS)'
+          # code=false chỉ khi có file đổi và mọi file đều là tài liệu
+          if [ -n "$files" ] && ! echo "$files" | grep -Ev "$docs" | grep -q .; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: Test và build (Angular)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # Giá trị giả: test và build không gọi Supabase thật.
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_ANON_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/set-env.js
+      - run: npm test -- --watch=false
+      - run: npm run build

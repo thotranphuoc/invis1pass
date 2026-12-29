@@ -10,55 +10,81 @@
     min-width: 0.5rem;
   }
 
-  .email {
-    font-size: var(--ml-text-xs);
-    margin-right: 0.75rem;
-    max-width: 14rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ml-text-muted);
-    font-weight: var(--ml-weight-medium);
-
-    @media (max-width: 520px) {
-      display: none;
-    }
-  }
-
   .ml-toolbar-nav a[mat-button] {
     font-weight: var(--ml-weight-medium);
   }
 
-  button[mat-icon-button] {
+  .mat-mdc-icon-button {
     color: var(--ml-text-muted);
+
+    // Toolbar icons should be standard 24px, not the smaller 20px global override
+    .mat-icon {
+      font-size: 1.5rem;
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    &:hover {
+      color: var(--ml-text);
+    }
   }
 }
 
-.toolbar {
+.search-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
   align-items: center;
 
+  // Stays under the toolbar while scrolling so search / filter / Add entry are always reachable
+  position: sticky;
+  top: 56px;
+  z-index: 5;
+  margin-top: -0.75rem;
+  padding: 0.75rem 0;
+  background: var(--ml-bg);
+
   .search {
-    flex: 1 1 14rem;
+    flex: 1 1 0;
     min-width: 0;
   }
 
   .filter {
-    flex: 0 1 11rem;
-    min-width: 9rem;
+    flex: 0 0 10rem;
+
+    @media (max-width: 480px) {
+      flex: 0 0 8.5rem;
+    }
   }
 
-  > button {
+  .add-entry-btn {
     flex-shrink: 0;
+    align-self: center;
     font-weight: var(--ml-weight-semibold);
     border-radius: var(--ml-radius);
-    min-height: 42px;
-    margin: 0;
-    vertical-align: middle;
+
+    .mat-icon {
+      margin-right: 0.25rem;
+    }
+
+    // Bottom nav already provides "Add Entry" on mobile
+    @media (max-width: 600px) {
+      display: none;
+    }
   }
+}
+
+.menu-email {
+  padding: 0.5rem 1rem 0.25rem;
+  font-size: var(--ml-text-xs);
+  color: var(--ml-text-muted);
+  font-weight: var(--ml-weight-medium);
+  border-bottom: 1px solid var(--ml-border);
+  margin-bottom: 0.25rem;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .empty {
@@ -85,6 +111,12 @@
 }
 
 .entry-list .entry-card {
+  // List items should not lift on hover — only highlight
+  &:hover {
+    transform: none;
+    box-shadow: var(--ml-shadow-lg);
+    border-color: color-mix(in srgb, var(--ml-primary) 30%, var(--ml-border));
+  }
   animation: entry-fade-in 0.3s var(--ml-ease-out) both;
   @for $i from 1 through 12 {
     &:nth-child(#{$i}) {
@@ -121,6 +153,39 @@
     min-width: 0;
     flex: 1 1 12rem;
 
+    .entry-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .entry-favicon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .entry-favicon-fallback {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      flex-shrink: 0;
+      color: var(--ml-text-muted);
+    }
+
+    .entry-notes-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      flex-shrink: 0;
+      color: var(--ml-text-muted);
+      cursor: help;
+    }
+
     .title {
       font-weight: var(--ml-weight-semibold);
       font-size: var(--ml-text-base);
@@ -135,11 +200,147 @@
       font-weight: var(--ml-weight-medium);
     }
 
+    .username-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      cursor: pointer;
+      padding: 0.125rem 0.3rem;
+      margin: -0.125rem -0.3rem;
+      border-radius: 4px;
+      transition: color var(--ml-transition-fast), background-color var(--ml-transition-fast);
+      // Prevent mobile tap from triggering text selection / callout menu,
+      // which was swallowing the click and showing a text-selection underline.
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+
+      .username-copy-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+        line-height: 14px;
+        flex-shrink: 0;
+        opacity: 0.6;
+      }
+
+      &:hover {
+        color: var(--ml-primary);
+        background: color-mix(in srgb, var(--ml-primary) 8%, transparent);
+
+        .username-copy-icon {
+          opacity: 1;
+        }
+      }
+
+      &:active {
+        transform: scale(0.97);
+      }
+
+      &.copied {
+        color: var(--ml-success, #059669);
+
+        .username-copy-icon {
+          opacity: 1;
+          animation: copy-pop 0.25s var(--ml-ease-out) both;
+        }
+      }
+    }
+
     .password {
       font-family: ui-monospace, 'SF Mono', monospace;
       font-size: var(--ml-text-sm);
       letter-spacing: 0.06em;
       color: var(--ml-text-muted);
+    }
+
+    // --- TOTP row ---
+    .totp-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+
+      // When expiring, ring turns red too
+      &:has(.totp-expiring) .totp-ring-fill {
+        stroke: #f44336;
+      }
+    }
+
+    .totp-ring {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transform: rotate(-90deg);
+
+      .totp-ring-bg {
+        fill: none;
+        stroke: var(--ml-border);
+        stroke-width: 3;
+      }
+
+      .totp-ring-fill {
+        fill: none;
+        stroke: var(--ml-primary);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 100 100;
+        transition: stroke-dasharray 0.9s linear, stroke 0.3s;
+      }
+    }
+
+    .totp-code {
+      font-family: ui-monospace, 'SF Mono', monospace;
+      font-size: var(--ml-text-base);
+      font-weight: var(--ml-weight-bold);
+      letter-spacing: 0.18em;
+      color: var(--ml-primary);
+
+      &.totp-expiring {
+        color: #f44336;
+        animation: totp-blink 0.6s ease-in-out infinite alternate;
+      }
+    }
+
+    .totp-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+      color: var(--ml-text-muted);
+      transition: background var(--ml-transition-fast), color var(--ml-transition-fast), transform var(--ml-transition-fast);
+      flex-shrink: 0;
+      padding: 0;
+
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+      }
+
+      &:hover {
+        background: color-mix(in srgb, var(--ml-primary) 10%, transparent);
+        color: var(--ml-primary);
+      }
+
+      &.totp-copied {
+        color: var(--ml-success, #059669);
+        background: color-mix(in srgb, var(--ml-success, #059669) 10%, transparent);
+        transform: scale(1.1);
+      }
+    }
+
+    .totp-remaining {
+      font-size: var(--ml-text-xs);
+      color: var(--ml-text-muted);
+      min-width: 2rem;
     }
   }
 
@@ -149,27 +350,42 @@
     gap: 0.25rem;
     flex-shrink: 0;
 
-    button {
-      width: 40px;
-      height: 40px;
-      padding: 0;
+    // Icon buttons rendered as <a> (e.g. the open-link action) must look
+    // identical to the <button> ones — override the global anchor styles.
+    a.mat-mdc-icon-button {
+      text-decoration: none;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mat-mdc-icon-button {
       color: var(--ml-text-muted);
-      transition: color var(--ml-transition-fast);
 
       &:hover {
         color: var(--ml-primary);
+        text-decoration: none;
       }
 
-      .mat-icon {
-        font-size: var(--ml-icon-md);
-        width: var(--ml-icon-md);
-        height: var(--ml-icon-md);
-        line-height: var(--ml-icon-md);
-      }
-    }
+      &.copied {
+        color: var(--ml-success);
 
-    .mat-mdc-icon-button:hover .mat-icon {
-      color: inherit;
+        .mat-icon {
+          animation: copy-pop 0.25s var(--ml-ease-out) both;
+        }
+      }
     }
   }
+}
+
+@keyframes totp-blink {
+  from { opacity: 1; }
+  to   { opacity: 0.45; }
+}
+
+@keyframes copy-pop {
+  0%   { transform: scale(0.6); opacity: 0.5; }
+  60%  { transform: scale(1.2); }
+  100% { transform: scale(1);   opacity: 1; }
 }

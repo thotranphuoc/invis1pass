@@ -1,0 +1,116 @@
+<div class="health-container">
+  <div class="health-card ml-card">
+    <a mat-button routerLink="/dashboard" class="back-link">
+      <mat-icon>arrow_back</mat-icon>
+      {{ 'common.back' | translate }}
+    </a>
+    <h1 class="page-header">{{ 'health.title' | translate }}</h1>
+
+    <!-- Overall score -->
+    <div class="score-section">
+      <div class="score-ring" [class.score-good]="overallScore() >= 80" [class.score-warn]="overallScore() >= 50 && overallScore() < 80" [class.score-bad]="overallScore() < 50">
+        <span class="score-value">{{ overallScore() }}</span>
+        <span class="score-label">{{ 'health.score' | translate }}</span>
+      </div>
+      <div class="score-stats">
+        <div class="stat">
+          <mat-icon class="stat-icon reused">content_copy</mat-icon>
+          <span class="stat-count">{{ issueCount().reused }}</span>
+          <span class="stat-label">{{ 'health.reused' | translate }}</span>
+        </div>
+        <div class="stat">
+          <mat-icon class="stat-icon weak">lock_open</mat-icon>
+          <span class="stat-count">{{ issueCount().weak }}</span>
+          <span class="stat-label">{{ 'health.weak' | translate }}</span>
+        </div>
+        <div class="stat">
+          <mat-icon class="stat-icon old">schedule</mat-icon>
+          <span class="stat-count">{{ issueCount().old }}</span>
+          <span class="stat-label">{{ 'health.old' | translate }}</span>
+        </div>
+        <div class="stat">
+          <mat-icon class="stat-icon breached">warning</mat-icon>
+          <span class="stat-count">{{ issueCount().breached }}</span>
+          <span class="stat-label">{{ 'health.breached' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Breach check button -->
+    <div class="breach-check-section">
+      <button
+        mat-stroked-button
+        (click)="runBreachCheck()"
+        [disabled]="breachChecking()"
+      >
+        <mat-icon>shield</mat-icon>
+        {{ breachChecking() ? ('health.checkingBreaches' | translate) : ('health.checkBreaches' | translate) }}
+      </button>
+      @if (breachChecking()) {
+        <mat-progress-bar mode="determinate" [value]="breachProgress()" class="breach-progress"></mat-progress-bar>
+        <span class="breach-progress-label">{{ breachProgress() }}%</span>
+      }
+      @if (breachDone() && !breachChecking()) {
+        @if (breachFailed()) {
+          <span class="breach-done breach-failed">
+            <mat-icon>warning</mat-icon>
+            {{ 'health.breachCheckFailed' | translate: { count: '' + breachFailed(), total: '' + vaultSize() } }}
+          </span>
+        } @else {
+          <span class="breach-done">
+            <mat-icon>check_circle</mat-icon>
+            {{ 'health.breachCheckDone' | translate }}
+          </span>
+        }
+      }
+    </div>
+
+    <!-- Issues list -->
+    @if (healthEntries().length === 0) {
+      <div class="all-clear">
+        <mat-icon>verified_user</mat-icon>
+        <p>{{ 'health.allClear' | translate }}</p>
+      </div>
+    } @else {
+      <div class="issue-list">
+        @for (h of healthEntries(); track h.entry.id) {
+          <div class="issue-card ml-card">
+            <div class="issue-top">
+              <div class="issue-entry-info">
+                <span class="issue-title">{{ h.entry.title }}</span>
+                <span class="issue-meta">{{ h.entry.username }}</span>
+              </div>
+              <div class="issue-actions">
+                <button
+                  mat-icon-button
+                  (click)="toggleReveal(h.entry.id)"
+                  [matTooltip]="(revealedId() === h.entry.id ? 'vault.hidePassword' : 'vault.showPassword') | translate"
+                >
+                  <mat-icon>{{ revealedId() === h.entry.id ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+                <a mat-icon-button [routerLink]="['/vault/edit', h.entry.id]" [matTooltip]="'vault.edit' | translate">
+                  <mat-icon>edit</mat-icon>
+                </a>
+              </div>
+            </div>
+            @if (revealedId() === h.entry.id) {
+              <div class="issue-password">{{ h.entry.password }}</div>
+            }
+            <div class="issue-badges">
+              @for (issue of h.issues; track issue) {
+                <span class="badge" [class]="'badge-' + issue">
+                  @switch (issue) {
+                    @case ('reused') { <mat-icon>content_copy</mat-icon> {{ 'health.reused' | translate }} }
+                    @case ('weak') { <mat-icon>lock_open</mat-icon> {{ 'health.weak' | translate }} }
+                    @case ('old') { <mat-icon>schedule</mat-icon> {{ 'health.old' | translate }} }
+                    @case ('breached') { <mat-icon>warning</mat-icon> {{ 'health.breached' | translate }} }
+                  }
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

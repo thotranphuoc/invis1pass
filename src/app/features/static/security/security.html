@@ -1,17 +1,212 @@
-<div class="page">
-  <div class="card ml-card">
-    <h1 class="page-header">{{ 'static.howItWorks' | translate }}</h1>
-    <p>{{ 'static.howItWorksIntro' | translate }}</p>
-    <ol>
-      <li><strong>{{ 'static.howItWorks1' | translate }}</strong></li>
-      <li><strong>{{ 'static.howItWorks2' | translate }}</strong></li>
-      <li><strong>{{ 'static.howItWorks3' | translate }}</strong></li>
-    </ol>
-    <p>{{ 'static.howItWorksOutro' | translate }}</p>
-    <div class="links">
-      <a mat-button routerLink="/privacy">{{ 'settings.privacyPolicy' | translate }}</a>
-      <a mat-button routerLink="/terms">{{ 'settings.termsOfService' | translate }}</a>
-      <a mat-button routerLink="/settings">{{ 'common.backToSettings' | translate }}</a>
+<div class="sec-page">
+
+  <!-- Hero -->
+  <section class="sec-hero">
+    <h1 class="sec-hero-title">{{ 'static.pageTitle' | translate }}</h1>
+    <p class="sec-hero-sub">{{ 'static.pageSubtitle' | translate }}</p>
+    <div class="sec-hero-actions">
+      <a mat-flat-button color="primary" routerLink="/signup">{{ 'static.ctaSignUp' | translate }}</a>
+      <a mat-stroked-button routerLink="/login">{{ 'static.ctaSignIn' | translate }}</a>
     </div>
+  </section>
+
+  <!-- Why section: problems with traditional methods -->
+  <section class="sec-section">
+    <h2 class="sec-section-title">{{ 'static.whyTitle' | translate }}</h2>
+    <div class="sec-problems">
+      <div class="sec-problem-card">
+        <div class="sec-problem-icon danger">
+          <mat-icon>edit_note</mat-icon>
+        </div>
+        <div class="sec-problem-body">
+          <strong>{{ 'static.whyStickyNote' | translate }}</strong>
+          <p>{{ 'static.whyStickyNoteDesc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-problem-card">
+        <div class="sec-problem-icon warn">
+          <mat-icon>web</mat-icon>
+        </div>
+        <div class="sec-problem-body">
+          <strong>{{ 'static.whyBrowser' | translate }}</strong>
+          <p>{{ 'static.whyBrowserDesc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-problem-card">
+        <div class="sec-problem-icon warn">
+          <mat-icon>table_chart</mat-icon>
+        </div>
+        <div class="sec-problem-body">
+          <strong>{{ 'static.whySpreadsheet' | translate }}</strong>
+          <p>{{ 'static.whySpreadsheetDesc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-problem-card">
+        <div class="sec-problem-icon danger">
+          <mat-icon>repeat</mat-icon>
+        </div>
+        <div class="sec-problem-body">
+          <strong>{{ 'static.whyReuse' | translate }}</strong>
+          <p>{{ 'static.whyReuseDesc' | translate }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison table -->
+  <section class="sec-section">
+    <h2 class="sec-section-title">{{ 'static.compareTitle' | translate }}</h2>
+    <div class="cmp-grid ml-card">
+      <!-- Header row -->
+      <div class="cmp-header">
+        <div class="cmp-col-feature"></div>
+        <div class="cmp-col-good">
+          <mat-icon>shield</mat-icon>
+          {{ 'static.compareInvisipass' | translate }}
+        </div>
+        <div class="cmp-col-bad">
+          <mat-icon>warning</mat-icon>
+          {{ 'static.compareTraditional' | translate }}
+        </div>
+      </div>
+      <!-- Row 1 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow1Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow1Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow1Traditional' | translate }}</div>
+      </div>
+      <!-- Row 2 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow2Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow2Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow2Traditional' | translate }}</div>
+      </div>
+      <!-- Row 3 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow3Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow3Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow3Traditional' | translate }}</div>
+      </div>
+      <!-- Row 4 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow4Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow4Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow4Traditional' | translate }}</div>
+      </div>
+      <!-- Row 5 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow5Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow5Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow5Traditional' | translate }}</div>
+      </div>
+      <!-- Row 6 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow6Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow6Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow6Traditional' | translate }}</div>
+      </div>
+      <!-- Row 7 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow7Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow7Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow7Traditional' | translate }}</div>
+      </div>
+      <!-- Row 8 -->
+      <div class="cmp-row">
+        <div class="cmp-col-feature">{{ 'static.compareRow8Feature' | translate }}</div>
+        <div class="cmp-col-good"><mat-icon>check_circle</mat-icon>{{ 'static.compareRow8Invisipass' | translate }}</div>
+        <div class="cmp-col-bad"><mat-icon>cancel</mat-icon>{{ 'static.compareRow8Traditional' | translate }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to use: step-by-step -->
+  <section class="sec-section">
+    <h2 class="sec-section-title">{{ 'static.howTitle' | translate }}</h2>
+    <div class="sec-steps">
+      <div class="sec-step">
+        <div class="sec-step-num">1</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep1Title' | translate }}</strong>
+          <p>{{ 'static.howStep1Desc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-step">
+        <div class="sec-step-num">2</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep2Title' | translate }}</strong>
+          <p>{{ 'static.howStep2Desc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-step">
+        <div class="sec-step-num">3</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep3Title' | translate }}</strong>
+          <p>{{ 'static.howStep3Desc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-step">
+        <div class="sec-step-num">4</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep4Title' | translate }}</strong>
+          <p>{{ 'static.howStep4Desc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-step">
+        <div class="sec-step-num">5</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep5Title' | translate }}</strong>
+          <p>{{ 'static.howStep5Desc' | translate }}</p>
+        </div>
+      </div>
+      <div class="sec-step">
+        <div class="sec-step-num">6</div>
+        <div class="sec-step-body">
+          <strong>{{ 'static.howStep6Title' | translate }}</strong>
+          <p>{{ 'static.howStep6Desc' | translate }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech: how data is protected -->
+  <section class="sec-section">
+    <h2 class="sec-section-title">{{ 'static.techTitle' | translate }}</h2>
+    <div class="sec-tech ml-card">
+      <p class="sec-tech-intro">{{ 'static.techIntro' | translate }}</p>
+      <div class="sec-tech-layers">
+        <div class="sec-tech-layer">
+          <mat-icon class="layer-icon">email</mat-icon>
+          <span>{{ 'static.tech1' | translate }}</span>
+        </div>
+        <div class="sec-tech-layer">
+          <mat-icon class="layer-icon">pin</mat-icon>
+          <span>{{ 'static.tech2' | translate }}</span>
+        </div>
+        <div class="sec-tech-layer">
+          <mat-icon class="layer-icon">lock</mat-icon>
+          <span>{{ 'static.tech3' | translate }}</span>
+        </div>
+      </div>
+      <p class="sec-tech-outro">{{ 'static.techOutro' | translate }}</p>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="sec-cta">
+    <h2 class="sec-cta-title">{{ 'static.ctaTitle' | translate }}</h2>
+    <p class="sec-cta-body">{{ 'static.ctaBody' | translate }}</p>
+    <div class="sec-cta-actions">
+      <a mat-flat-button color="primary" routerLink="/signup">{{ 'static.ctaSignUp' | translate }}</a>
+      <a mat-button routerLink="/login">{{ 'static.ctaSignIn' | translate }}</a>
+    </div>
+  </section>
+
+  <!-- Footer links -->
+  <div class="sec-footer-links">
+    <a mat-button routerLink="/privacy">{{ 'settings.privacyPolicy' | translate }}</a>
+    <a mat-button routerLink="/terms">{{ 'settings.termsOfService' | translate }}</a>
+    <a mat-button routerLink="/settings">{{ 'common.backToSettings' | translate }}</a>
   </div>
+
 </div>

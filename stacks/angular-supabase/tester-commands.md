@@ -1,0 +1,3 @@
+- Chạy toàn bộ test: `npm test -- --watch=false`
+- Chạy một file: `npm test -- --watch=false --include=<đường/dẫn/file.spec.ts>`
+- Lint: chưa có; dùng `npm run build` để kiểm kiểu và template

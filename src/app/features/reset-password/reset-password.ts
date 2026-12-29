@@ -52,7 +52,7 @@ export class ResetPassword {
     try {
       const { error } = await this.auth.updatePassword(p);
       if (error) {
-        this.error.set(error.message || 'auth.resetError');
+        this.error.set(error);
       } else {
         this.success.set(true);
         setTimeout(() => this.router.navigate(['/passcode']), 1500);

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal, effect } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
@@ -11,9 +12,11 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
   selector: 'app-login',
   imports: [
     MatButton,
+    MatIconButton,
     MatFormField,
     MatLabel,
     MatInput,
+    MatIcon,
     FormsModule,
     RouterLink,
     TranslatePipe,
@@ -28,6 +31,7 @@ export class Login {
 
   readonly email = signal('');
   readonly password = signal('');
+  readonly showPassword = signal(false);
   readonly error = signal('');
   readonly loading = signal(false);
 
@@ -51,7 +55,7 @@ export class Login {
     try {
       const { error } = await this.auth.signInWithPassword(e, p);
       if (error) {
-        this.error.set(error.message || 'auth.error');
+        this.error.set(error);
       } else {
         this.router.navigate(['/passcode']);
       }

@@ -1,5 +1,15 @@
 @use '@angular/material' as mat;
 
+// Self-hosted Material Icons — no Google Fonts dependency, loads instantly offline
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/material-icons/material-icons.woff2') format('woff2'),
+       url('/material-icons/material-icons.woff') format('woff');
+}
+
 /* Design system MoniLuvr — tối giản, premium, dark mode, responsive */
 :root {
   --ml-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -30,7 +40,7 @@
   --ml-weight-medium: 500;
   --ml-weight-semibold: 600;
   --ml-weight-bold: 700;
-  --ml-icon-md: 1.25rem;
+  --ml-icon-md: 24px;
   /* Swatch cho accent picker */
   --ml-swatch-cyan: #0d9488;
   --ml-swatch-blue: #1976d2;
@@ -145,10 +155,21 @@ a:hover {
   font-family: 'Material Icons' !important;
   font-feature-settings: 'liga' 1;
   -webkit-font-smoothing: antialiased;
+  user-select: none;
+  /* Ensure ligature icons render at correct size and baseline */
+  display: inline-block;
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  vertical-align: middle;
 }
-/* Avatar toolbar: icon dùng màu chữ */
+/* Toolbar icon-button: màu + size chuẩn 24px (override global 20px) */
 .ml-toolbar .mat-mdc-icon-button .mat-icon {
   color: inherit;
+  font-size: 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 /* Bottom nav: icon dùng font Material Icons + màu kế thừa (muted / primary khi active) */
 .ml-bottom-nav .mat-icon {
@@ -222,9 +243,10 @@ a:hover {
   transform: scale(0.92);
 }
 .mat-mdc-icon-button .mat-icon {
-  font-size: var(--ml-icon-md);
-  width: var(--ml-icon-md);
-  height: var(--ml-icon-md);
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
   transition: transform var(--ml-transition-fast);
 }
 .mat-mdc-icon-button:hover .mat-icon {
@@ -376,12 +398,11 @@ a:hover {
 
 /* ----- Page header & typography ----- */
 .page-header {
-  font-size: 1.125rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ml-text);
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
 }
 .ml-stat-label {
   font-size: var(--ml-text-xs);
@@ -476,13 +497,12 @@ a:hover {
   position: relative;
   width: 100%;
   max-width: 420px;
-  max-height: calc(100vh - 2rem);
   background: var(--ml-bg-card);
   border-radius: var(--ml-radius-lg);
   box-shadow: var(--ml-shadow-lg);
   border: 1px solid var(--ml-border);
   padding: 1.25rem 1.5rem;
-  overflow: hidden;
+  overflow-y: auto;
   box-sizing: border-box;
 }
 .ml-auth-title,

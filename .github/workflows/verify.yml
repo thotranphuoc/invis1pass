@@ -1,0 +1,21 @@
+name: Verify skeleton
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  skeleton:
+    name: Kiểm tra cấu hình Claude và hook
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify skeleton
+        run: bash scripts/verify-skeleton.sh

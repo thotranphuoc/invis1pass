@@ -4,24 +4,33 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class HibpService {
-  private readonly prefix = 'https://api.pwnedpasswords.com/range/';
+  private readonly apiBase = 'https://api.pwnedpasswords.com/range/';
+  // Cache keyed by 5-char prefix only — never store full hash or password fingerprint
+  private readonly cache = new Map<string, string>();
 
   constructor(private readonly http: HttpClient) {}
 
   /**
    * Check password with HIBP k-anonymity: only first 5 chars of SHA-1 are sent.
    * Returns true if password appears in breach list.
+   * Response text is cached by prefix so repeated checks on similar passwords
+   * don't make extra network requests without storing the full hash.
    */
   async isBreached(password: string): Promise<boolean> {
     const hash = await this.sha1(password);
     const prefix = hash.substring(0, 5).toUpperCase();
     const suffix = hash.substring(5).toUpperCase();
-    const text = await firstValueFrom(
-      this.http.get(this.prefix + prefix, { responseType: 'text' })
-    );
+
+    let text = this.cache.get(prefix);
+    if (!text) {
+      text = await firstValueFrom(
+        this.http.get(this.apiBase + prefix, { responseType: 'text' })
+      );
+      this.cache.set(prefix, text ?? '');
+    }
+
     if (!text) return false;
-    const lines = text.split('\r\n');
-    for (const line of lines) {
+    for (const line of text.split('\r\n')) {
       const [s, count] = line.split(':');
       if (s?.trim() === suffix && parseInt(count ?? '0', 10) > 0) return true;
     }

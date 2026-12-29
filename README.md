@@ -6,39 +6,41 @@ Zero-knowledge password manager – Angular 21, Angular Material, Supabase, PWA.
 
 - **Angular 21** (Signals, OnPush, standalone components)
 - **Angular Material** (responsive UI)
-- **Supabase** (Auth with Google OAuth, Postgres + RLS for vault blob)
+- **Supabase** (email/password Auth, Postgres + RLS for the vault blob, Edge Function for email backup)
 - **PWA** (service worker in production)
 
 ## Setup
 
-1. **Supabase**  
-   Follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md): create project, enable Google OAuth, run `docs/sql/vault.sql`.
-
-2. **Environment**  
-   Set your Supabase URL and anon key in:
-   - `src/environments/environment.ts` (development)
-   - `src/environments/environment.prod.ts` (production)
-
+1. **Supabase**: follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md). Email backup is covered in [docs/EMAIL_BACKUP.md](docs/EMAIL_BACKUP.md).
+2. **Environment**: copy `.env.example` to `.env` and fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY`. `scripts/set-env.js` generates `src/environments/` from it; do not edit those files by hand.
 3. **Run**
 
    ```bash
-   npm install
-   ng serve
+   npm ci
+   npm start
    ```
 
-   Open `http://localhost:4200/`. Add `http://localhost:4200` to Supabase Auth → URL Configuration → Redirect URLs.
+   Open `http://localhost:4200/`.
+
+Working on the project (Claude Code setup, hooks, branch and PR rules): [docs/onboarding.md](docs/onboarding.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Test
+
+```bash
+npm test -- --watch=false
+```
 
 ## Build & PWA
 
 ```bash
-ng build
+npm run build
 ```
 
 Production build outputs to `dist/invisipass/` and includes the service worker (PWA). Serve that folder with any static host (e.g. Firebase Hosting, Vercel, Netlify).
 
 ## Features (from PRD)
 
-- Google Sign-in only → then 8-digit passcode (create or enter)
+- Email/password sign-in → then 8-digit passcode (create or enter)
 - Vault encrypted client-side (PBKDF2 + AES-256-CBC); server stores only encrypted blob
 - Dashboard: entries, filter by folder, search, copy/show password, edit, delete
 - Entry form: title, URL, folder, tags, username, password; generate password; HIBP breach check
@@ -53,4 +55,6 @@ Production build outputs to `dist/invisipass/` and includes the service worker (
 - `src/app/features/` – login, passcode, dashboard, entry-form, settings, static pages
 - `src/app/shared/` – translate pipe
 - `public/i18n/` – en.json, vi.json
-- `docs/` – Supabase setup and SQL
+- `supabase/` – migrations and Edge Function
+- `docs/` – architecture, decisions, spec, Supabase setup and SQL
+- `.claude/`, `stacks/`, `.github/` – shared Claude Code config and CI (from the Nam Viet Media template)

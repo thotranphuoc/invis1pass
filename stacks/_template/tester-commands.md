@@ -1,0 +1,3 @@
+- Chạy toàn bộ test: `<lệnh>`
+- Chạy một file: `<lệnh>`
+- Lint: `<lệnh>`

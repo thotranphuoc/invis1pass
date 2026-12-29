@@ -3,16 +3,20 @@
   <span class="spacer"></span>
   <nav class="ml-toolbar-nav ml-toolbar-nav-desktop">
     <a mat-button routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'vault.title' | translate }}</a>
+    <a mat-button routerLink="/health" routerLinkActive="active">{{ 'health.title' | translate }}</a>
     <a mat-button routerLink="/settings" routerLinkActive="active">{{ 'settings.title' | translate }}</a>
   </nav>
-  @if (userEmail) {
-    <span class="email">{{ userEmail }}</span>
-  }
-  <button mat-icon-button [matMenuTriggerFor]="menu">
+  <button mat-icon-button [matMenuTriggerFor]="menu" class="account-btn" [attr.aria-label]="userEmail" [matTooltip]="userEmail ?? ''">
     <mat-icon>account_circle</mat-icon>
   </button>
   <mat-menu #menu="matMenu">
-    <button mat-menu-item (click)="signOut()">{{ 'settings.signOut' | translate }}</button>
+    @if (userEmail) {
+      <div class="menu-email">{{ userEmail }}</div>
+    }
+    <button mat-menu-item (click)="signOut()">
+      <mat-icon>logout</mat-icon>
+      {{ 'settings.signOut' | translate }}
+    </button>
   </mat-menu>
 </header>
 
@@ -25,6 +29,10 @@
     <mat-icon>add</mat-icon>
     <span>{{ 'vault.addEntry' | translate }}</span>
   </a>
+  <a routerLink="/health" routerLinkActive="active">
+    <mat-icon>shield</mat-icon>
+    <span>{{ 'health.title' | translate }}</span>
+  </a>
   <a routerLink="/settings" routerLinkActive="active">
     <mat-icon>settings</mat-icon>
     <span>{{ 'settings.title' | translate }}</span>
@@ -33,12 +41,18 @@
 
 <div class="ml-content">
   <div class="ml-content-inner">
-  <div class="toolbar ml-card">
-    <mat-form-field appearance="outline" class="search">
+  <div class="search-bar">
+    <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
       <mat-label>{{ 'vault.searchPlaceholder' | translate }}</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
       <input matInput [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" />
+      @if (searchQuery()) {
+        <button mat-icon-button matSuffix type="button" (click)="searchQuery.set('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
     </mat-form-field>
-    <mat-form-field appearance="outline" class="filter">
+    <mat-form-field appearance="outline" class="filter" subscriptSizing="dynamic">
       <mat-label>{{ 'vault.filterAll' | translate }}</mat-label>
       <mat-select [ngModel]="folderFilter()" (ngModelChange)="folderFilter.set($event)">
         <mat-option value="">{{ 'vault.filterAll' | translate }}</mat-option>
@@ -47,7 +61,8 @@
         }
       </mat-select>
     </mat-form-field>
-    <button mat-flat-button color="primary" (click)="goToNew()">
+    <button mat-flat-button color="primary" class="add-entry-btn" (click)="goToNew()">
+      <mat-icon>add</mat-icon>
       {{ 'vault.addEntry' | translate }}
     </button>
   </div>
@@ -64,13 +79,75 @@
       @for (entry of filteredEntries(); track entry.id) {
         <div class="entry-card ml-card">
           <div class="entry-main">
-            <span class="title">{{ entry.title }}</span>
-            <span class="meta">{{ entry.username }} · {{ getFolderName(entry.folderId) }}</span>
+            <div class="entry-title-row">
+              @if (getFaviconUrl(entry.url); as faviconUrl) {
+                <img class="entry-favicon" [src]="faviconUrl" [alt]="entry.title" width="16" height="16" (error)="onFaviconError(entry.url)" />
+              } @else {
+                <mat-icon class="entry-favicon-fallback">language</mat-icon>
+              }
+              <span class="title">{{ entry.title }}</span>
+              @if (entry.notes) {
+                <mat-icon class="entry-notes-icon" [matTooltip]="entry.notes">sticky_note_2</mat-icon>
+              }
+            </div>
+            <span class="meta">
+              @if (entry.username) {
+                <span
+                  class="username-copy"
+                  [class.copied]="copiedUsernameId() === entry.id"
+                  (click)="copyUsername(entry)"
+                  [matTooltip]="(copiedUsernameId() === entry.id ? 'vault.copied' : 'vault.copyUsername') | translate"
+                >{{ entry.username }}<mat-icon class="username-copy-icon">{{ copiedUsernameId() === entry.id ? 'check' : 'content_copy' }}</mat-icon></span>
+              }
+              @if (getFolderName(entry.folderId)) { · {{ getFolderName(entry.folderId) }} }
+            </span>
             <span class="password">{{ revealedId() === entry.id ? entry.password : '••••••••' }}</span>
+            @if (entry.totpSecret && totpCodes().get(entry.id)) {
+              <div class="totp-row">
+                <svg class="totp-ring" viewBox="0 0 36 36" aria-hidden="true">
+                  <circle class="totp-ring-bg" cx="18" cy="18" r="15.9"/>
+                  <circle
+                    class="totp-ring-fill"
+                    cx="18" cy="18" r="15.9"
+                    [style.stroke-dasharray]="(totpRemaining() / totpSvc.stepSeconds * 100) + ' 100'"
+                  />
+                </svg>
+                <span class="totp-code" [class.totp-expiring]="totpRemaining() <= 5">
+                  {{ totpCodes().get(entry.id) }}
+                </span>
+                <button
+                  class="totp-copy-btn"
+                  [class.totp-copied]="copiedTotpId() === entry.id"
+                  (click)="copyTotp(entry)"
+                  [matTooltip]="(copiedTotpId() === entry.id ? 'totp.copied' : 'totp.copyCode') | translate"
+                  type="button"
+                  aria-label="Copy TOTP code"
+                >
+                  <mat-icon>{{ copiedTotpId() === entry.id ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <span class="totp-remaining">{{ totpRemaining() }}s</span>
+              </div>
+            }
           </div>
           <div class="entry-actions">
-            <button mat-icon-button (click)="copyPassword(entry)" [matTooltip]="'vault.copyPassword' | translate">
-              <mat-icon>content_copy</mat-icon>
+            @if (entry.url) {
+              <a
+                mat-icon-button
+                [href]="normalizeUrl(entry.url)"
+                target="_blank"
+                rel="noopener noreferrer"
+                [matTooltip]="'vault.openLink' | translate"
+              >
+                <mat-icon>open_in_new</mat-icon>
+              </a>
+            }
+            <button
+              mat-icon-button
+              (click)="copyPassword(entry)"
+              [matTooltip]="copiedId() === entry.id && clipboardCountdown() > 0 ? (('vault.clearIn' | translate) + ' ' + clipboardCountdown() + 's') : ((copiedId() === entry.id ? 'vault.copied' : 'vault.copyPassword') | translate)"
+              [class.copied]="copiedId() === entry.id"
+            >
+              <mat-icon>{{ copiedId() === entry.id ? 'check' : 'content_copy' }}</mat-icon>
             </button>
             <button mat-icon-button (click)="toggleReveal(entry)">
               <mat-icon>{{ revealedId() === entry.id ? 'visibility_off' : 'visibility' }}</mat-icon>

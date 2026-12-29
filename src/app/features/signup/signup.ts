@@ -54,7 +54,7 @@ export class Signup {
     try {
       const { error } = await this.auth.signUp(e, p);
       if (error) {
-        this.error.set(error.message || 'auth.signUpError');
+        this.error.set(error);
       } else {
         this.success.set(true);
         // If Supabase has email confirmation disabled, user is already signed in

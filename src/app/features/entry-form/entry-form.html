@@ -27,31 +27,161 @@
       <mat-label>{{ 'entry.username' | translate }}</mat-label>
       <input matInput [ngModel]="username()" (ngModelChange)="username.set($event)" name="username" />
     </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>{{ 'entry.password' | translate }}</mat-label>
-      <input
-        matInput
-        [ngModel]="password()"
-        (ngModelChange)="password.set($event)"
-        name="password"
-        [type]="'password'"
-      />
-      <button mat-icon-button matSuffix type="button" (click)="generatePassword()" [matTooltip]="'entry.generate' | translate">
-        <mat-icon>key</mat-icon>
-      </button>
-    </mat-form-field>
-    <div class="row">
-      <button mat-stroked-button type="button" (click)="checkBreach()">
-        {{ 'entry.breachCheck' | translate }}
-      </button>
-      @if (breachStatus() === 'checking') {
-        <span>{{ 'entry.breachChecking' | translate }}</span>
-      } @else if (breachStatus() === 'breached') {
-        <span class="breach-warn">{{ 'entry.breachFound' | translate }}</span>
-      } @else if (breachStatus() === 'ok') {
-        <span class="breach-ok">{{ 'entry.breachOk' | translate }}</span>
+    <div class="password-section">
+      <div class="password-field-wrap">
+        <mat-form-field appearance="outline" class="password-field">
+          <mat-label>{{ 'entry.password' | translate }}</mat-label>
+          <input
+            matInput
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event); breachStatus.set('idle')"
+            name="password"
+            [type]="showPassword() ? 'text' : 'password'"
+          />
+        </mat-form-field>
+        <div class="password-actions">
+          <button mat-icon-button type="button" (click)="showPassword.set(!showPassword())" [matTooltip]="(showPassword() ? 'vault.hidePassword' : 'vault.showPassword') | translate">
+            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (password()) {
+            <button mat-icon-button type="button" (click)="copyPassword()" [matTooltip]="(copied() ? 'vault.copied' : 'vault.copyPassword') | translate">
+              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (password()) {
+        <div class="strength-bar-wrap">
+          <div class="strength-bar">
+            <div class="strength-fill" [attr.data-score]="passwordStrength()"></div>
+          </div>
+          @if (strengthLabel()) {
+            <span class="strength-label" [attr.data-score]="passwordStrength()">{{ strengthLabel() | translate }}</span>
+          }
+        </div>
       }
+
+      <div class="generate-length">
+        <span class="length-label">{{ 'entry.generateLength' | translate }}: <strong>{{ genLength() }}</strong></span>
+        <mat-slider min="8" max="64" step="1" class="length-slider">
+          <input matSliderThumb [ngModel]="genLength()" (ngModelChange)="genLength.set($event)" name="genLength" />
+        </mat-slider>
+      </div>
+
+      <div class="password-section-actions">
+        <button mat-flat-button color="primary" type="button" (click)="generatePassword()">
+          <mat-icon>key</mat-icon>
+          {{ 'entry.generate' | translate }}
+        </button>
+        <button mat-stroked-button type="button" (click)="checkBreach()" [disabled]="!password() || breachStatus() === 'checking'">
+          {{ 'entry.breachCheck' | translate }}
+        </button>
+        @if (breachStatus() === 'checking') {
+          <span>{{ 'entry.breachChecking' | translate }}</span>
+        } @else if (breachStatus() === 'breached') {
+          <span class="breach-warn">{{ 'entry.breachFound' | translate }}</span>
+        } @else if (breachStatus() === 'ok') {
+          <span class="breach-ok">{{ 'entry.breachOk' | translate }}</span>
+        }
+      </div>
     </div>
+
+    @if (isEdit() && (passwordUpdatedAt() || passwordHistory().length)) {
+      <div class="password-history">
+        <div class="history-header">
+          <mat-icon>history</mat-icon>
+          <span>{{ 'entry.passwordHistory' | translate }}</span>
+        </div>
+        @if (passwordUpdatedAt(); as updated) {
+          <div class="history-last">{{ 'entry.passwordLastChanged' | translate }}: {{ updated | date: 'dd/MM/yyyy HH:mm' }}</div>
+        }
+        <ul class="history-list">
+          @for (h of passwordHistory(); track h.changedAt; let i = $index) {
+            <li class="history-item">
+              <span class="history-date">{{ h.changedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              @if (h.oldPassword; as old) {
+                <code class="history-pwd" [class.revealed]="revealedHistory() === i">{{ revealedHistory() === i ? old : '••••••••' }}</code>
+                <span class="history-actions">
+                  <button mat-icon-button type="button" (click)="toggleHistoryReveal(i)" [matTooltip]="(revealedHistory() === i ? 'vault.hidePassword' : 'vault.showPassword') | translate">
+                    <mat-icon>{{ revealedHistory() === i ? 'visibility_off' : 'visibility' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="copyHistoryPassword(old)" [matTooltip]="'vault.copyPassword' | translate">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="restoreHistoryPassword(old)" [matTooltip]="'entry.restorePassword' | translate">
+                    <mat-icon>restore</mat-icon>
+                  </button>
+                </span>
+              } @else {
+                <span class="history-pwd muted">{{ 'entry.passwordChangedOnly' | translate }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'entry.notes' | translate }}</mat-label>
+      <textarea matInput [ngModel]="notes()" (ngModelChange)="notes.set($event)" name="notes" rows="3"></textarea>
+    </mat-form-field>
+
+    <!-- TOTP secret -->
+    <div class="totp-field-wrap">
+      <mat-form-field appearance="outline" class="totp-field">
+        <mat-label>{{ 'totp.secret' | translate }}</mat-label>
+        <input
+          matInput
+          [ngModel]="totpSecret()"
+          (ngModelChange)="totpSecret.set($event); totpError.set('')"
+          name="totpSecret"
+          autocomplete="off"
+          placeholder="{{ 'totp.secretPlaceholder' | translate }}"
+        />
+        @if (totpSecret()) {
+          <button mat-icon-button matSuffix type="button" (click)="totpSecret.set(''); totpError.set('')" [matTooltip]="'common.clear' | translate">
+            <mat-icon>clear</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+      <button
+        mat-icon-button
+        type="button"
+        class="qr-scan-btn"
+        (click)="scanQr()"
+        [matTooltip]="'qr.scan' | translate"
+      >
+        <mat-icon>qr_code_scanner</mat-icon>
+      </button>
+    </div>
+    @if (totpError()) {
+      <p class="totp-error">{{ totpError() | translate }}</p>
+    }
+
+    @if (totpSecretValid()) {
+      <!-- Live TOTP preview -->
+      <div class="totp-preview-box">
+        <div class="totp-preview-left">
+          <span class="totp-preview-label">{{ 'totp.currentCode' | translate }}</span>
+          <span class="totp-preview-code" [class.totp-expiring]="totpRemaining() <= 5">
+            {{ totpPreview() }}
+          </span>
+        </div>
+        <div class="totp-preview-right">
+          <svg class="totp-preview-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-bg" cx="18" cy="18" r="15.9"/>
+            <circle class="ring-fill" cx="18" cy="18" r="15.9"
+              [class.ring-expiring]="totpRemaining() <= 5"
+              [style.stroke-dasharray]="(totpRemaining() / 30 * 100) + ' 100'"
+            />
+          </svg>
+          <span class="totp-preview-remaining">{{ totpRemaining() }}s</span>
+        </div>
+      </div>
+
+    }
+
     <div class="actions">
       <button mat-button type="button" (click)="back()">{{ 'common.back' | translate }}</button>
       <button mat-flat-button color="primary" type="submit">{{ 'entry.save' | translate }}</button>

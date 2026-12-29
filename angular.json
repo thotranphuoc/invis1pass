@@ -33,7 +33,13 @@
             "styles": [
               "src/styles.scss"
             ],
-            "serviceWorker": "ngsw-config.json"
+            "stylePreprocessorOptions": {
+              "includePaths": ["node_modules"]
+            },
+            "serviceWorker": "ngsw-config.json",
+            "allowedCommonJsDependencies": [
+              "jsqr"
+            ]
           },
           "configurations": {
             "production": {
@@ -51,10 +57,15 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "8kB",
+                  "maximumError": "10kB"
                 }
               ],
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": true
+              },
               "outputHashing": "all"
             },
             "development": {
