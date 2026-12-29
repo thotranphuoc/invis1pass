@@ -3,6 +3,7 @@
   <span class="spacer"></span>
   <nav class="ml-toolbar-nav ml-toolbar-nav-desktop">
     <a mat-button routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'vault.title' | translate }}</a>
+    <a mat-button routerLink="/health" routerLinkActive="active">{{ 'health.title' | translate }}</a>
     <a mat-button routerLink="/settings" routerLinkActive="active">{{ 'settings.title' | translate }}</a>
   </nav>
   <button mat-icon-button [matMenuTriggerFor]="menu" class="account-btn" [attr.aria-label]="userEmail" [matTooltip]="userEmail ?? ''">
@@ -27,6 +28,10 @@
   <a routerLink="/vault/new">
     <mat-icon>add</mat-icon>
     <span>{{ 'vault.addEntry' | translate }}</span>
+  </a>
+  <a routerLink="/health" routerLinkActive="active">
+    <mat-icon>shield</mat-icon>
+    <span>{{ 'health.title' | translate }}</span>
   </a>
   <a routerLink="/settings" routerLinkActive="active">
     <mat-icon>settings</mat-icon>

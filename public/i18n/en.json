@@ -170,6 +170,22 @@
     "notAvailable": "Not available on this device or browser",
     "remove": "Remove biometric"
   },
+  "health": {
+    "title": "Health",
+    "score": "Score",
+    "reused": "Reused",
+    "weak": "Weak",
+    "old": "Old (6mo+)",
+    "breached": "Breached",
+    "checkBreaches": "Check for breaches (HIBP)",
+    "checkingBreaches": "Checking breaches…",
+    "breachCheckDone": "Breach check complete",
+    "allClear": "All passwords look healthy!",
+    "strengthWeak": "Weak",
+    "strengthFair": "Fair",
+    "strengthStrong": "Strong",
+    "strengthVeryStrong": "Very strong"
+  },
   "common": {
     "cancel": "Cancel",
     "confirm": "Confirm",

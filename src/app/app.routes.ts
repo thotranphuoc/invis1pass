@@ -34,6 +34,11 @@ export const routes: Routes = [
     canActivate: [authGuard, vaultUnlockedGuard],
   },
   {
+    path: 'health',
+    loadComponent: () => import('./features/health/health').then((m) => m.Health),
+    canActivate: [authGuard, vaultUnlockedGuard],
+  },
+  {
     path: 'security',
     loadComponent: () => import('./features/static/security/security').then((m) => m.Security),
   },

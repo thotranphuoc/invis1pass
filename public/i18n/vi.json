@@ -170,6 +170,22 @@
     "notAvailable": "Không khả dụng trên thiết bị hoặc trình duyệt này",
     "remove": "Xóa sinh trắc học"
   },
+  "health": {
+    "title": "Sức khỏe",
+    "score": "Điểm",
+    "reused": "Dùng lại",
+    "weak": "Yếu",
+    "old": "Cũ (6 tháng+)",
+    "breached": "Bị rò rỉ",
+    "checkBreaches": "Kiểm tra rò rỉ (HIBP)",
+    "checkingBreaches": "Đang kiểm tra…",
+    "breachCheckDone": "Kiểm tra hoàn tất",
+    "allClear": "Tất cả mật khẩu đều an toàn!",
+    "strengthWeak": "Yếu",
+    "strengthFair": "Trung bình",
+    "strengthStrong": "Mạnh",
+    "strengthVeryStrong": "Rất mạnh"
+  },
   "common": {
     "cancel": "Hủy",
     "confirm": "Xác nhận",
