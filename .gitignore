@@ -50,3 +50,27 @@ src/environments/environment.prod.ts
 Thumbs.db
 .vercel
 .env*.local
+
+# Bí mật (thêm từ template Nam Viet Media)
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# File cá nhân và file do hook sinh ra
+CLAUDE.local.md
+HANDOFF.md
+.claude/settings.local.json
+.claude/backups/
+.claude/logs/
+
+# >>> stack: phần riêng theo công nghệ do /init-stack quản lý >>>
+node_modules/
+dist/
+coverage/
+.angular/
+supabase/.temp/
+supabase/.branches/
+npm-debug.log*
+# <<< stack <<<
