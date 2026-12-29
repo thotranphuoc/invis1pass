@@ -9,6 +9,7 @@ export class I18nService {
   readonly currentLang = computed(() => this.settings.currentLang());
 
   private readonly appRef = inject(ApplicationRef);
+  private loadedLang: string | null = null;
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -17,11 +18,17 @@ export class I18nService {
       const res = await fetch(`/i18n/${lang}.json`);
       const data = await res.json();
       this.translations.set(data);
+      this.loadedLang = lang;
       this.appRef.tick();
     } catch {
-      this.translations.set({});
-      this.appRef.tick();
+      // Offline: keep the language that is already shown
     }
+  }
+
+  /** Load the language from settings when it is not the one shown (e.g. set on another device). */
+  async sync(): Promise<void> {
+    const lang = this.settings.currentLang();
+    if (lang !== this.loadedLang) await this.load(lang);
   }
 
   translate(key: string, params?: Record<string, string>): string {
