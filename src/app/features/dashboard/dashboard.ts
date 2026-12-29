@@ -27,7 +27,8 @@ import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.compo
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { I18nService } from '../../core/services/i18n.service';
-import { SettingsService } from '../../core/services/settings.service';
+import { ClipboardService } from '../../core/services/clipboard.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 import { TotpService } from '../../core/services/totp.service';
 
 @Component({
@@ -59,7 +60,7 @@ export class Dashboard implements OnDestroy {
   private readonly vault = inject(VaultStateService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
-  private readonly settings = inject(SettingsService);
+  private readonly signOutService = inject(SignOutService);
   readonly totpSvc = inject(TotpService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -69,14 +70,15 @@ export class Dashboard implements OnDestroy {
   readonly revealedId = signal<string | null>(null);
   readonly copiedId = signal<string | null>(null);
   readonly copiedUsernameId = signal<string | null>(null);
-  readonly clipboardCountdown = signal<number>(0);
-  private clipboardTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly clipboard = inject(ClipboardService);
+  readonly clipboardCountdown = this.clipboard.countdown;
 
   // TOTP: tick every second to keep codes fresh
   readonly totpCodes = signal<Map<string, string>>(new Map());
   readonly totpRemaining = signal<number>(this.totpSvc.remainingSeconds());
   readonly copiedTotpId = signal<string | null>(null);
   private totpTimer: ReturnType<typeof setInterval> | null = null;
+  private totpStep = 0;
 
   readonly entries = this.vault.entries;
   readonly folders = this.vault.folders;
@@ -93,6 +95,10 @@ export class Dashboard implements OnDestroy {
       }
     });
 
+    effect(() => {
+      if (this.clipboardCountdown() === 0) this.copiedId.set(null);
+    });
+
     // Refresh TOTP codes when entries change
     effect(() => {
       const entries = this.entries();
@@ -103,8 +109,8 @@ export class Dashboard implements OnDestroy {
     this.totpTimer = setInterval(() => {
       const rem = this.totpSvc.remainingSeconds();
       this.totpRemaining.set(rem);
-      // Refresh codes at the start of every 30-second window
-      if (rem === this.totpSvc.stepSeconds) {
+      // Compare windows, not seconds: ticks are skipped while the tab sleeps
+      if (this.totpSvc.currentStep() !== this.totpStep) {
         this.refreshTotpCodes(this.entries());
       }
     }, 1000);
@@ -112,10 +118,10 @@ export class Dashboard implements OnDestroy {
 
   ngOnDestroy(): void {
     if (this.totpTimer) clearInterval(this.totpTimer);
-    if (this.clipboardTimer) clearInterval(this.clipboardTimer);
   }
 
   private refreshTotpCodes(entries: { id: string; totpSecret?: string }[]): void {
+    this.totpStep = this.totpSvc.currentStep();
     const hasTotpEntries = entries.some((e) => !!e.totpSecret);
     if (!hasTotpEntries) return;
     const newMap = new Map<string, string>();
@@ -193,45 +199,22 @@ export class Dashboard implements OnDestroy {
 
   async copyUsername(entry: VaultEntry): Promise<void> {
     if (!entry.username) return;
-    await navigator.clipboard.writeText(entry.username);
+    if (!(await this.clipboard.copy(entry.username))) return;
     this.copiedUsernameId.set(entry.id);
     setTimeout(() => this.copiedUsernameId.set(null), 2000);
   }
 
   async copyPassword(entry: VaultEntry): Promise<void> {
-    await navigator.clipboard.writeText(entry.password);
+    if (!(await this.clipboard.copyPassword(entry.password))) return;
     this.copiedId.set(entry.id);
-
-    if (this.clipboardTimer) {
-      clearInterval(this.clipboardTimer);
-      this.clipboardTimer = null;
-    }
-
-    const clearSecs = this.settings.getClipboardClearSeconds();
-    if (clearSecs > 0) {
-      this.clipboardCountdown.set(clearSecs);
-      this.clipboardTimer = setInterval(() => {
-        const remaining = this.clipboardCountdown() - 1;
-        if (remaining <= 0) {
-          clearInterval(this.clipboardTimer!);
-          this.clipboardTimer = null;
-          navigator.clipboard.writeText('').catch(() => {});
-          this.copiedId.set(null);
-          this.clipboardCountdown.set(0);
-        } else {
-          this.clipboardCountdown.set(remaining);
-        }
-      }, 1000);
-    } else {
-      // "never" mode — just show check icon briefly
-      setTimeout(() => this.copiedId.set(null), 2000);
-    }
+    // "never clear" mode: just show the check icon briefly
+    if (!this.clipboardCountdown()) setTimeout(() => this.copiedId.set(null), 2000);
   }
 
   async copyTotp(entry: VaultEntry): Promise<void> {
     const code = this.totpCodes().get(entry.id);
     if (!code) return;
-    await navigator.clipboard.writeText(code);
+    if (!(await this.clipboard.copy(code))) return;
     this.copiedTotpId.set(entry.id);
     setTimeout(() => this.copiedTotpId.set(null), 2000);
   }
@@ -264,9 +247,7 @@ export class Dashboard implements OnDestroy {
     this.router.navigate(['/vault/edit', id]);
   }
 
-  async signOut(): Promise<void> {
-    this.vault.lock();
-    await this.auth.signOut();
-    this.router.navigate(['/login']);
+  signOut(): Promise<void> {
+    return this.signOutService.signOut();
   }
 }

@@ -31,9 +31,10 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.component';
 import { QrScannerDialogComponent } from '../../shared/dialog/qr-scanner-dialog.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { ClipboardService } from '../../core/services/clipboard.service';
 import { I18nService } from '../../core/services/i18n.service';
 
-/** Plain form state — used for dirty-checking and as the auto-lock draft. */
+/** Plain form state — used for dirty-checking and in the auto-lock draft. */
 interface EntryDraft {
   title: string;
   url: string;
@@ -43,6 +44,12 @@ interface EntryDraft {
   password: string;
   notes: string;
   totpSecret: string;
+}
+
+/** What the auto-lock keeps: `base` tells which fields the user had changed. */
+interface LockedDraft {
+  base: EntryDraft;
+  form: EntryDraft;
 }
 
 @Component({
@@ -78,6 +85,7 @@ export class EntryForm implements OnInit, OnDestroy {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly location = inject(Location);
+  private readonly clipboard = inject(ClipboardService);
 
   readonly id = signal<string | null>(null);
   readonly title = signal('');
@@ -103,6 +111,7 @@ export class EntryForm implements OnInit, OnDestroy {
   private readonly baseline = signal<string>('');
   readonly isDirty = computed(() => JSON.stringify(this.formState()) !== this.baseline());
   private saving = false;
+  private deleting = false;
 
   readonly totpSecretValid = computed(() => {
     const s = this.totpSecret().trim().toUpperCase();
@@ -184,7 +193,7 @@ export class EntryForm implements OnInit, OnDestroy {
     this.baseline.set(JSON.stringify(this.formState()));
 
     // Coming back from an auto-lock: restore unsaved input, tell the user what happened
-    const resume = await this.vault.consumeResume<EntryDraft>(this.currentUrl());
+    const resume = await this.vault.consumeResume<LockedDraft>(this.currentUrl());
     if (resume?.draft) this.applyDraft(resume.draft);
     if (resume?.autoSaved) {
       this.snackBar.open(this.i18n.translate('entry.autoSavedBeforeLock'), this.i18n.translate('common.ok'), { duration: 6000 });
@@ -223,15 +232,19 @@ export class EntryForm implements OnInit, OnDestroy {
     };
   }
 
-  private applyDraft(d: EntryDraft): void {
-    this.title.set(d.title ?? '');
-    this.url.set(d.url ?? '');
-    this.folderId.set(d.folderId);
-    this.tags.set(d.tags ?? '');
-    this.username.set(d.username ?? '');
-    this.password.set(d.password ?? '');
-    this.notes.set(d.notes ?? '');
-    this.totpSecret.set(d.totpSecret ?? '');
+  /** Restore only what the user had changed: other fields may be newer on the server. */
+  private applyDraft({ base, form }: LockedDraft): void {
+    const changed = <K extends keyof EntryDraft>(key: K, apply: (value: EntryDraft[K]) => void) => {
+      if (form[key] !== base[key]) apply(form[key]);
+    };
+    changed('title', (v) => this.title.set(v));
+    changed('url', (v) => this.url.set(v));
+    changed('folderId', (v) => this.folderId.set(v));
+    changed('tags', (v) => this.tags.set(v));
+    changed('username', (v) => this.username.set(v));
+    changed('password', (v) => this.password.set(v));
+    changed('notes', (v) => this.notes.set(v));
+    changed('totpSecret', (v) => this.totpSecret.set(v));
   }
 
   private currentUrl(): string {
@@ -242,7 +255,7 @@ export class EntryForm implements OnInit, OnDestroy {
   /** Runs right before auto-lock: save if possible, otherwise hand over a draft to restore. */
   private readonly onBeforeLock = async (): Promise<LockSnapshot> => {
     if (!this.isDirty()) return { returnUrl: this.currentUrl() };
-    const draft = this.formState();
+    const draft: LockedDraft = { base: JSON.parse(this.baseline()), form: this.formState() };
     const saved = await this.persist(true);
     return { returnUrl: this.currentUrl(), draft: saved ? undefined : draft, autoSaved: saved };
   };
@@ -275,7 +288,7 @@ export class EntryForm implements OnInit, OnDestroy {
   async copyPassword(): Promise<void> {
     const pwd = this.password();
     if (!pwd) return;
-    await navigator.clipboard.writeText(pwd);
+    if (!(await this.clipboard.copyPassword(pwd))) return;
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 2000);
   }
@@ -312,7 +325,7 @@ export class EntryForm implements OnInit, OnDestroy {
    * messages. Returns true when the vault was written successfully.
    */
   private async persist(silent: boolean): Promise<boolean> {
-    if (this.saving) return false;
+    if (this.saving || this.deleting) return false;
     const title = this.title().trim();
     const username = this.username().trim();
     const password = this.password();
@@ -378,7 +391,7 @@ export class EntryForm implements OnInit, OnDestroy {
   }
 
   async copyHistoryPassword(pwd: string): Promise<void> {
-    await navigator.clipboard.writeText(pwd);
+    if (!(await this.clipboard.copyPassword(pwd))) return;
     this.snackBar.open(this.i18n.translate('vault.copied'), undefined, { duration: 2000 });
   }
 
@@ -404,6 +417,8 @@ export class EntryForm implements OnInit, OnDestroy {
         .afterClosed()
     );
     if (!confirmed) return;
+    // Leaving the app now must not auto-save the form as a new entry
+    this.deleting = true;
     await this.vault.deleteEntry(entryId);
     this.router.navigate(['/dashboard']);
   }

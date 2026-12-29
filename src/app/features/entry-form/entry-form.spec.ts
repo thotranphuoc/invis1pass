@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { EntryForm } from './entry-form';
@@ -83,5 +83,19 @@ describe('EntryForm saving', () => {
     form.password.set('changed');
     await form.save();
     expect(vault.entries().map((e) => [e.title, e.password])).toEqual([['Old', 'changed']]);
+  });
+
+  it('restores after an auto-lock only the fields that were changed', async () => {
+    const id = (await vault.addEntry({ title: 'Gmail', url: '', username: 'me', password: 'secret' }))!;
+    const form = await open(id);
+    form.title.set(''); // cannot be auto-saved without a title
+    form.notes.set('typed before the lock');
+    await vault.autoLock('/dashboard');
+    await vault.unlock('12345678');
+    await vault.updateEntry(id, { username: 'changed elsewhere' });
+    const resumed = await open(id);
+    await vi.waitFor(() => expect(resumed.notes()).toBe('typed before the lock'));
+    expect(resumed.title()).toBe('');
+    expect(resumed.username()).toBe('changed elsewhere');
   });
 });
