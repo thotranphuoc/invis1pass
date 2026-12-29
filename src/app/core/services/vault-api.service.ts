@@ -11,6 +11,9 @@ export interface VaultRow {
 
 export type VaultBlob = Pick<VaultRow, 'salt' | 'encrypted' | 'iv'>;
 
+/** A hanging request must fail: auto-lock waits for the save that is in progress. */
+export const VAULT_REQUEST_TIMEOUT_MS = 15_000;
+
 @Injectable({ providedIn: 'root' })
 export class VaultApiService {
   constructor(private readonly supabase: SupabaseService) {}
@@ -19,6 +22,7 @@ export class VaultApiService {
     const { data, error } = await this.supabase.supabase
       .from('vault')
       .select('user_id, salt, encrypted, iv, updated_at')
+      .abortSignal(AbortSignal.timeout(VAULT_REQUEST_TIMEOUT_MS))
       .maybeSingle();
     if (error) throw new Error(error.message);
     return data;
@@ -30,6 +34,7 @@ export class VaultApiService {
       .from('vault')
       .insert({ user_id: userId, ...blob, updated_at: new Date().toISOString() })
       .select('updated_at')
+      .abortSignal(AbortSignal.timeout(VAULT_REQUEST_TIMEOUT_MS))
       .single();
     if (error) throw new Error(error.message);
     return data.updated_at;
@@ -45,7 +50,8 @@ export class VaultApiService {
       .update({ ...blob, updated_at: new Date().toISOString() })
       .eq('user_id', userId)
       .eq('updated_at', expectedVersion)
-      .select('updated_at');
+      .select('updated_at')
+      .abortSignal(AbortSignal.timeout(VAULT_REQUEST_TIMEOUT_MS));
     if (error) throw new Error(error.message);
     return data[0]?.updated_at ?? null;
   }
