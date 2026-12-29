@@ -81,6 +81,9 @@
                 <mat-icon class="entry-favicon-fallback">language</mat-icon>
               }
               <span class="title">{{ entry.title }}</span>
+              @if (entry.notes) {
+                <mat-icon class="entry-notes-icon" [matTooltip]="entry.notes">sticky_note_2</mat-icon>
+              }
             </div>
             <span class="meta">
               @if (entry.username) {

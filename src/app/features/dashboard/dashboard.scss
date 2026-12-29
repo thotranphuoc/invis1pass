@@ -176,6 +176,16 @@
       color: var(--ml-text-muted);
     }
 
+    .entry-notes-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      line-height: 16px;
+      flex-shrink: 0;
+      color: var(--ml-text-muted);
+      cursor: help;
+    }
+
     .title {
       font-weight: var(--ml-weight-semibold);
       font-size: var(--ml-text-base);

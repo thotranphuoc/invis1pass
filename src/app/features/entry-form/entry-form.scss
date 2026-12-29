@@ -55,7 +55,7 @@
       }
     }
 
-    .generate-section {
+    .password-section {
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -63,6 +63,11 @@
       border-radius: var(--ml-radius);
       border: 1px solid var(--ml-border, #e0e0e0);
       background: var(--ml-surface, #fafafa);
+      margin-bottom: 0.25rem;
+
+      .strength-bar-wrap {
+        margin-top: 0;
+      }
 
       .generate-length {
         display: flex;
@@ -80,25 +85,40 @@
         }
       }
 
-      button {
-        align-self: flex-start;
+      .password-section-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        font-size: var(--ml-text-sm);
+        font-weight: var(--ml-weight-medium);
+
+        .breach-warn {
+          color: var(--ml-error);
+        }
+
+        .breach-ok {
+          color: var(--ml-primary);
+        }
       }
     }
 
-    .row {
+    .password-field-wrap {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      font-size: var(--ml-text-sm);
-      font-weight: var(--ml-weight-medium);
+      align-items: flex-start;
+      gap: 0.25rem;
 
-      .breach-warn {
-        color: var(--ml-error);
+      .password-field {
+        flex: 1;
+        min-width: 0;
       }
 
-      .breach-ok {
-        color: var(--ml-primary);
+      .password-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 0.5rem;
+        flex-shrink: 0;
       }
     }
 

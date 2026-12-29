@@ -7,4 +7,5 @@ export interface VaultEntry {
   createdAt: number;
   folderId?: string;
   tags?: string[];
+  notes?: string;
 }

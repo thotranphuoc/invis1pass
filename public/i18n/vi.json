@@ -70,6 +70,7 @@
     "folder": "Thư mục",
     "tags": "Thẻ (cách nhau bằng dấu phẩy)",
     "username": "Tên đăng nhập / Email",
+    "notes": "Ghi chú",
     "password": "Mật khẩu",
     "generate": "Tạo ngẫu nhiên",
     "breachCheck": "Kiểm tra rò rỉ",

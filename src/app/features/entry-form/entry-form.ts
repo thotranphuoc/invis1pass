@@ -65,6 +65,7 @@ export class EntryForm implements OnInit {
   readonly tags = signal('');
   readonly username = signal('');
   readonly password = signal('');
+  readonly notes = signal('');
   readonly showPassword = signal(false);
   readonly copied = signal(false);
   readonly genLength = signal(16);
@@ -113,6 +114,7 @@ export class EntryForm implements OnInit {
         this.tags.set(entry.tags?.join(', ') ?? '');
         this.username.set(entry.username);
         this.password.set(entry.password);
+        this.notes.set(entry.notes ?? '');
       }
     }
   }
@@ -164,6 +166,7 @@ export class EntryForm implements OnInit {
       tags: this.tags().split(',').map((s) => s.trim()).filter(Boolean),
       username,
       password,
+      notes: this.notes().trim() || undefined,
     };
     if (entryId) {
       await this.vault.updateEntry(entryId, payload);

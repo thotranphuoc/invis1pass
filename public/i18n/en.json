@@ -70,6 +70,7 @@
     "folder": "Folder",
     "tags": "Tags (comma-separated)",
     "username": "Username / Email",
+    "notes": "Notes",
     "password": "Password",
     "generate": "Generate",
     "breachCheck": "Check",
