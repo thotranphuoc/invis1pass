@@ -129,6 +129,7 @@
     "termsOfService": "Điều khoản sử dụng",
     "deleteFolderConfirm": "Xóa thư mục này? Các mục sẽ không còn thuộc thư mục.",
     "importPasscodePrompt": "Nhập mã bảo vệ của file sao lưu",
+    "importNotSaved": "Đã đọc {{count}} mục nhưng chưa lưu được lên máy chủ. Đừng tải lại trang, đăng xuất hay nhập lại file: các mục sẽ được lưu cùng lần lưu thành công tiếp theo.",
     "emailBackup": "Sao lưu vault qua email",
     "emailBackupHint": "Tự động gửi bản sao lưu đã mã hóa của vault tới một email dự phòng (khác email đăng nhập). Khôi phục bằng \"Nhập vault\" và passcode tại thời điểm sao lưu.",
     "emailBackupEmail": "Email nhận sao lưu",

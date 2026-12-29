@@ -129,6 +129,7 @@
     "termsOfService": "Terms of Service",
     "deleteFolderConfirm": "Delete this folder? Entries will be unassigned.",
     "importPasscodePrompt": "Enter passcode of the backup file",
+    "importNotSaved": "{{count}} entries were read but not saved to the server yet. Do not reload, sign out or import the file again: they will be saved with the next successful save.",
     "emailBackup": "Email vault backup",
     "emailBackupHint": "Automatically send an encrypted copy of your vault to a backup email (different from your login email). Restore it with \"Import vault\" and the passcode you used at backup time.",
     "emailBackupEmail": "Backup email",

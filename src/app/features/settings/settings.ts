@@ -384,7 +384,7 @@ export class Settings implements OnInit {
     }
     const text = await file.text();
     const lines = text.split(/\r?\n/).filter((l) => l.trim());
-    let imported = 0;
+    const newEntries: Parameters<VaultStateService['addEntries']>[0] = [];
     let skipped = 0;
     let errors = 0;
     const headers = this.parseCsvLine(lines[0] ?? '');
@@ -419,14 +419,17 @@ export class Settings implements OnInit {
           (f) => f.name.toLowerCase() === categoryName.toLowerCase()
         )?.id;
       }
-      try {
-        await this.vault.addEntry({ title, url, username, password, folderId, tags: [] });
-        imported++;
-      } catch {
-        errors++;
+      newEntries.push({ title, url, username, password, folderId, tags: [] });
+    }
+    if (newEntries.length) {
+      // One save for the whole file: an auto-lock halfway must not drop the remaining rows
+      await this.vault.addEntries(newEntries);
+      if (this.vault.hasUnsavedChanges()) {
+        this.importCsvResult.set(this.i18n.translate('settings.importNotSaved', { count: `${newEntries.length}` }));
+        return;
       }
     }
-    this.importCsvResult.set(`Imported: ${imported}, skipped: ${skipped}, errors: ${errors}`);
+    this.importCsvResult.set(`Imported: ${newEntries.length}, skipped: ${skipped}, errors: ${errors}`);
   }
 
   private parseCsvLine(line: string): string[] {

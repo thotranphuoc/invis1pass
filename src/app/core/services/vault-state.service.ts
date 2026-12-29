@@ -334,18 +334,17 @@ export class VaultStateService {
 
   /** Returns the new entry id. */
   async addEntry(entry: Omit<VaultEntry, 'id' | 'createdAt'>): Promise<string | null> {
+    return (await this.addEntries([entry]))?.[0] ?? null;
+  }
+
+  /** Add all entries with a single save. Returns their ids, or null when the vault is locked. */
+  async addEntries(entries: Omit<VaultEntry, 'id' | 'createdAt'>[]): Promise<string[] | null> {
     const p = this.currentPayload;
     if (!p) return null;
-    const newEntry: VaultEntry = {
-      ...entry,
-      id: crypto.randomUUID(),
-      createdAt: Date.now(),
-    };
-    await this.writePayload({
-      ...p,
-      entries: [...p.entries, newEntry],
-    });
-    return newEntry.id;
+    const createdAt = Date.now();
+    const added = entries.map((e): VaultEntry => ({ ...e, id: crypto.randomUUID(), createdAt }));
+    await this.writePayload({ ...p, entries: [...p.entries, ...added] });
+    return added.map((e) => e.id);
   }
 
   async updateEntry(id: string, patch: Partial<Omit<VaultEntry, 'id' | 'createdAt'>>): Promise<void> {
