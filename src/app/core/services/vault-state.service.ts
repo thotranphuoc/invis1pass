@@ -1,16 +1,42 @@
 import { Injectable, signal, computed } from '@angular/core';
-import type { VaultPayload, VaultEntry, Folder } from '../models';
-import { DEFAULT_FOLDERS } from '../models';
+import type { VaultPayload, VaultEntry } from '../models';
+import { DEFAULT_FOLDERS, PASSWORD_HISTORY_KEEP, PASSWORD_HISTORY_MAX_LOG } from '../models';
 import { EncryptionService } from './encryption.service';
 import { VaultApiService } from './vault-api.service';
 import { AuthService } from './auth.service';
 import { ErrorLogService } from './error-log.service';
+
+/** What the active screen wants restored after an auto-lock + unlock. */
+export interface LockSnapshot {
+  returnUrl: string;
+  draft?: unknown; // unsaved form state — encrypted in memory while locked
+  autoSaved?: boolean;
+}
+
+export type BeforeLockHandler = () => Promise<LockSnapshot | null>;
+
+interface PendingResume {
+  returnUrl: string;
+  draft?: { encrypted: string; iv: string };
+  autoSaved: boolean;
+}
+
+/** Return a copy of `entry` with `newPassword` applied and the old one pushed to history. */
+export function applyPasswordChange(entry: VaultEntry, newPassword: string, now = Date.now()): VaultEntry {
+  if (newPassword === entry.password) return entry;
+  const history = [{ changedAt: now, oldPassword: entry.password }, ...(entry.passwordHistory ?? [])]
+    .slice(0, PASSWORD_HISTORY_MAX_LOG)
+    .map((h, i) => (i < PASSWORD_HISTORY_KEEP ? h : { changedAt: h.changedAt }));
+  return { ...entry, password: newPassword, passwordUpdatedAt: now, passwordHistory: history };
+}
 
 @Injectable({ providedIn: 'root' })
 export class VaultStateService {
   private readonly key = signal<CryptoKey | null>(null);
   private readonly payload = signal<VaultPayload | null>(null);
   private readonly salt = signal<string | null>(null);
+  private beforeLockHandler: BeforeLockHandler | null = null;
+  private pendingResume: PendingResume | null = null;
 
   readonly isUnlocked = computed(() => !!this.key());
   readonly entries = computed(() => this.payload()?.entries ?? []);
@@ -68,10 +94,77 @@ export class VaultStateService {
     return this.key();
   }
 
+  /** Full lock (sign out, manual lock): also forgets any screen to resume. */
   lock(): void {
+    this.pendingResume = null;
+    this.clearSecrets();
+  }
+
+  private clearSecrets(): void {
     this.key.set(null);
     this.payload.set(null);
     this.salt.set(null);
+  }
+
+  /** Register the active screen's hook that runs right before an auto-lock. */
+  setBeforeLockHandler(handler: BeforeLockHandler): void {
+    this.beforeLockHandler = handler;
+  }
+
+  clearBeforeLockHandler(handler: BeforeLockHandler): void {
+    if (this.beforeLockHandler === handler) this.beforeLockHandler = null;
+  }
+
+  /**
+   * Auto-lock: let the active screen auto-save / snapshot its state first,
+   * keep that snapshot (draft encrypted with the vault key) in memory, then lock.
+   */
+  async autoLock(fallbackUrl: string): Promise<void> {
+    let snap: LockSnapshot | null = null;
+    if (this.beforeLockHandler) {
+      try {
+        snap = await this.beforeLockHandler();
+      } catch (err) {
+        await this.errorLog.log(err, 'before_lock');
+      }
+    }
+    const resume: PendingResume = { returnUrl: snap?.returnUrl ?? fallbackUrl, autoSaved: !!snap?.autoSaved };
+    const k = this.currentKey;
+    if (snap?.draft !== undefined && k) {
+      try {
+        resume.draft = await this.encryption.encrypt(JSON.stringify(snap.draft), k);
+      } catch (err) {
+        await this.errorLog.log(err, 'before_lock_draft');
+      }
+    }
+    this.clearSecrets();
+    this.pendingResume = resume;
+  }
+
+  /** URL to go back to after unlock (consumed once the draft is read or the URL differs). */
+  peekResumeUrl(): string | null {
+    return this.pendingResume?.returnUrl ?? null;
+  }
+
+  /** Called by the resumed screen: returns its decrypted draft (if any) and clears the resume state. */
+  async consumeResume<T>(url: string): Promise<{ draft: T | null; autoSaved: boolean } | null> {
+    const r = this.pendingResume;
+    if (!r || r.returnUrl !== url) return null;
+    this.pendingResume = null;
+    const k = this.currentKey;
+    let draft: T | null = null;
+    if (r.draft && k) {
+      try {
+        draft = JSON.parse(await this.encryption.decrypt(r.draft.encrypted, r.draft.iv, k)) as T;
+      } catch {
+        draft = null; // different key (e.g. passcode changed elsewhere) — drop silently
+      }
+    }
+    return { draft, autoSaved: r.autoSaved };
+  }
+
+  clearResume(): void {
+    this.pendingResume = null;
   }
 
   private get currentKey(): CryptoKey | null {
@@ -111,9 +204,10 @@ export class VaultStateService {
     return this.currentPayload?.entries.find((e) => e.id === id);
   }
 
-  async addEntry(entry: Omit<VaultEntry, 'id' | 'createdAt'>): Promise<void> {
+  /** Returns the new entry id. */
+  async addEntry(entry: Omit<VaultEntry, 'id' | 'createdAt'>): Promise<string | null> {
     const p = this.currentPayload;
-    if (!p) return;
+    if (!p) return null;
     const newEntry: VaultEntry = {
       ...entry,
       id: crypto.randomUUID(),
@@ -123,12 +217,18 @@ export class VaultStateService {
       ...p,
       entries: [...p.entries, newEntry],
     });
+    return newEntry.id;
   }
 
   async updateEntry(id: string, patch: Partial<Omit<VaultEntry, 'id' | 'createdAt'>>): Promise<void> {
     const p = this.currentPayload;
     if (!p) return;
-    const entries = p.entries.map((e) => (e.id === id ? { ...e, ...patch } : e));
+    const { password, ...rest } = patch;
+    const entries = p.entries.map((e) => {
+      if (e.id !== id) return e;
+      const merged = { ...e, ...rest };
+      return password === undefined ? merged : applyPasswordChange(merged, password);
+    });
     await this.writePayload({ ...p, entries });
   }
 

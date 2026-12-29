@@ -7,10 +7,13 @@ import {
   effect,
   OnInit,
   OnDestroy,
+  HostListener,
 } from '@angular/core';
+import { DatePipe, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { VaultStateService } from '../../core/services/vault-state.service';
+import { VaultStateService, type LockSnapshot } from '../../core/services/vault-state.service';
+import type { PasswordHistoryItem } from '../../core/models';
 import { PasswordGeneratorService } from '../../core/services/password-generator.service';
 import { HibpService } from '../../core/services/hibp.service';
 import { TotpService } from '../../core/services/totp.service';
@@ -30,6 +33,18 @@ import { QrScannerDialogComponent } from '../../shared/dialog/qr-scanner-dialog.
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { I18nService } from '../../core/services/i18n.service';
 
+/** Plain form state — used for dirty-checking and as the auto-lock draft. */
+interface EntryDraft {
+  title: string;
+  url: string;
+  folderId?: string;
+  tags: string;
+  username: string;
+  password: string;
+  notes: string;
+  totpSecret: string;
+}
+
 @Component({
   selector: 'app-entry-form',
   imports: [
@@ -46,6 +61,7 @@ import { I18nService } from '../../core/services/i18n.service';
     MatSliderThumb,
     FormsModule,
     TranslatePipe,
+    DatePipe,
   ],
   templateUrl: './entry-form.html',
   styleUrl: './entry-form.scss',
@@ -61,6 +77,7 @@ export class EntryForm implements OnInit, OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly location = inject(Location);
 
   readonly id = signal<string | null>(null);
   readonly title = signal('');
@@ -74,11 +91,18 @@ export class EntryForm implements OnInit, OnDestroy {
   readonly copied = signal(false);
   readonly genLength = signal(16);
   readonly breachStatus = signal<'idle' | 'checking' | 'breached' | 'ok'>('idle');
-
   readonly totpSecret = signal('');
   readonly totpError = signal('');
   readonly totpPreview = signal('');
   readonly totpRemaining = signal(30);
+  readonly passwordHistory = signal<PasswordHistoryItem[]>([]);
+  readonly passwordUpdatedAt = signal<number | null>(null);
+  readonly revealedHistory = signal<number | null>(null);
+
+  /** Form state as last loaded/saved — the form is dirty when it differs. */
+  private readonly baseline = signal<string>('');
+  readonly isDirty = computed(() => JSON.stringify(this.formState()) !== this.baseline());
+  private saving = false;
 
   readonly totpSecretValid = computed(() => {
     const s = this.totpSecret().trim().toUpperCase();
@@ -148,24 +172,97 @@ export class EntryForm implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopTotpTimer();
+    this.vault.clearBeforeLockHandler(this.onBeforeLock);
   }
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.id.set(id);
-      const entry = this.vault.getEntry(id);
-      if (entry) {
-        this.title.set(entry.title);
-        this.url.set(entry.url);
-        this.folderId.set(entry.folderId);
-        this.tags.set(entry.tags?.join(', ') ?? '');
-        this.username.set(entry.username);
-        this.password.set(entry.password);
-        this.notes.set(entry.notes ?? '');
-        this.totpSecret.set(entry.totpSecret ?? '');
-      }
+      this.loadEntry(id);
     }
+    this.baseline.set(JSON.stringify(this.formState()));
+
+    // Coming back from an auto-lock: restore unsaved input, tell the user what happened
+    const resume = await this.vault.consumeResume<EntryDraft>(this.currentUrl());
+    if (resume?.draft) this.applyDraft(resume.draft);
+    if (resume?.autoSaved) {
+      this.snackBar.open(this.i18n.translate('entry.autoSavedBeforeLock'), this.i18n.translate('common.ok'), { duration: 6000 });
+    } else if (resume?.draft) {
+      this.snackBar.open(this.i18n.translate('entry.draftRestored'), this.i18n.translate('common.ok'), { duration: 6000 });
+    }
+
+    this.vault.setBeforeLockHandler(this.onBeforeLock);
+  }
+
+  private loadEntry(id: string): void {
+    const entry = this.vault.getEntry(id);
+    if (!entry) return;
+    this.title.set(entry.title);
+    this.url.set(entry.url);
+    this.folderId.set(entry.folderId);
+    this.tags.set(entry.tags?.join(', ') ?? '');
+    this.username.set(entry.username);
+    this.password.set(entry.password);
+    this.notes.set(entry.notes ?? '');
+    this.totpSecret.set(entry.totpSecret ?? '');
+    this.passwordHistory.set(entry.passwordHistory ?? []);
+    this.passwordUpdatedAt.set(entry.passwordUpdatedAt ?? null);
+  }
+
+  formState(): EntryDraft {
+    return {
+      title: this.title(),
+      url: this.url(),
+      folderId: this.folderId(),
+      tags: this.tags(),
+      username: this.username(),
+      password: this.password(),
+      notes: this.notes(),
+      totpSecret: this.totpSecret(),
+    };
+  }
+
+  private applyDraft(d: EntryDraft): void {
+    this.title.set(d.title ?? '');
+    this.url.set(d.url ?? '');
+    this.folderId.set(d.folderId);
+    this.tags.set(d.tags ?? '');
+    this.username.set(d.username ?? '');
+    this.password.set(d.password ?? '');
+    this.notes.set(d.notes ?? '');
+    this.totpSecret.set(d.totpSecret ?? '');
+  }
+
+  private currentUrl(): string {
+    const id = this.id();
+    return id ? `/vault/edit/${id}` : '/vault/new';
+  }
+
+  /** Runs right before auto-lock: save if possible, otherwise hand over a draft to restore. */
+  private readonly onBeforeLock = async (): Promise<LockSnapshot> => {
+    if (!this.isDirty()) return { returnUrl: this.currentUrl() };
+    const draft = this.formState();
+    const saved = await this.persist(true);
+    return { returnUrl: this.currentUrl(), draft: saved ? undefined : draft, autoSaved: saved };
+  };
+
+  /**
+   * Leaving the app (switching to Gmail to paste a new password, PWA sent to background):
+   * save right away, since the page may be killed before auto-lock ever runs.
+   * The replaced password stays in the entry's password history.
+   */
+  @HostListener('document:visibilitychange')
+  async onVisibilityChange(): Promise<void> {
+    if (document.visibilityState !== 'hidden' || !this.isDirty()) return;
+    if (await this.persist(true)) {
+      this.snackBar.open(this.i18n.translate('entry.autoSaved'), this.i18n.translate('common.ok'), { duration: 4000 });
+    }
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.isDirty()) event.preventDefault();
   }
 
   generatePassword(): void {
@@ -207,25 +304,37 @@ export class EntryForm implements OnInit, OnDestroy {
   }
 
   async save(): Promise<void> {
+    if (await this.persist(false)) this.router.navigate(['/dashboard']);
+  }
+
+  /**
+   * Validate and write the form to the vault. `silent` = auto-save: no validation
+   * messages. Returns true when the vault was written successfully.
+   */
+  private async persist(silent: boolean): Promise<boolean> {
+    if (this.saving) return false;
     const title = this.title().trim();
     const username = this.username().trim();
     const password = this.password();
     if (!title || !username || !password) {
+      if (silent) return false;
       this.snackBar.open(
         this.i18n.translate('entry.requiredFields'),
         this.i18n.translate('common.ok'),
         { duration: 3000, panelClass: 'snack-error' }
       );
-      return;
+      return false;
     }
     const entryId = this.id();
     // Validate TOTP secret if provided
     const totpRaw = this.totpSecret().trim().toUpperCase();
     if (totpRaw && !this.totp.isValidSecret(totpRaw)) {
-      this.totpError.set('totp.invalidSecret');
-      return;
+      if (!silent) this.totpError.set('totp.invalidSecret');
+      return false;
     }
     this.totpError.set('');
+    const snapshot = JSON.stringify(this.formState());
+
     const payload = {
       title,
       url: this.url().trim(),
@@ -236,12 +345,42 @@ export class EntryForm implements OnInit, OnDestroy {
       totpSecret: totpRaw || undefined,
       notes: this.notes().trim() || undefined,
     };
-    if (entryId) {
-      await this.vault.updateEntry(entryId, payload);
-    } else {
-      await this.vault.addEntry(payload);
+    this.saving = true;
+    try {
+      if (entryId) {
+        await this.vault.updateEntry(entryId, payload);
+      } else {
+        const newId = await this.vault.addEntry(payload);
+        if (!newId) return false;
+        // From now on this form edits the saved entry (no duplicate on the next save)
+        this.id.set(newId);
+        this.location.replaceState(`/vault/edit/${newId}`);
+      }
+    } finally {
+      this.saving = false;
     }
-    this.router.navigate(['/dashboard']);
+    if (this.vault.saveError()) return false;
+    this.baseline.set(snapshot);
+    const saved = this.vault.getEntry(this.id()!);
+    this.passwordHistory.set(saved?.passwordHistory ?? []);
+    this.passwordUpdatedAt.set(saved?.passwordUpdatedAt ?? null);
+    return true;
+  }
+
+  toggleHistoryReveal(i: number): void {
+    this.revealedHistory.set(this.revealedHistory() === i ? null : i);
+  }
+
+  async copyHistoryPassword(pwd: string): Promise<void> {
+    await navigator.clipboard.writeText(pwd);
+    this.snackBar.open(this.i18n.translate('vault.copied'), undefined, { duration: 2000 });
+  }
+
+  /** Put an old password back in the field; saving moves the current one into history. */
+  restoreHistoryPassword(pwd: string): void {
+    this.password.set(pwd);
+    this.showPassword.set(true);
+    this.breachStatus.set('idle');
   }
 
   async deleteEntry(): Promise<void> {

@@ -85,7 +85,14 @@
     "strengthStrong": "Strong",
     "strengthVeryStrong": "Very strong",
     "breachChecking": "Checking…",
-    "saveError": "Could not save vault. Check your connection and try again."
+    "saveError": "Could not save vault. Check your connection and try again.",
+    "autoSaved": "Changes saved automatically.",
+    "autoSavedBeforeLock": "Your changes were saved automatically before the vault locked.",
+    "draftRestored": "Unsaved input from before the vault locked has been restored. Remember to save.",
+    "passwordHistory": "Password history",
+    "passwordLastChanged": "Last changed",
+    "passwordChangedOnly": "Password changed (only the 2 most recent old passwords are kept)",
+    "restorePassword": "Use this password again"
   },
   "settings": {
     "title": "Settings",

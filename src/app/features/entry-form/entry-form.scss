@@ -255,3 +255,83 @@
     }
   }
 }
+
+.password-history {
+  border: 1px solid var(--ml-border, rgba(127, 127, 127, 0.3));
+  border-radius: 8px;
+  padding: 10px 12px 4px;
+  margin-bottom: 16px;
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+
+    mat-icon { font-size: 20px; width: 20px; height: 20px; flex-shrink: 0; }
+  }
+
+  .history-last {
+    margin: 2px 0 6px 28px;
+    font-size: 0.85em;
+    opacity: 0.75;
+  }
+
+  .history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  // Date on top, password below, buttons on the right spanning both rows
+  .history-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'date actions'
+      'pwd  actions';
+    align-items: center;
+    column-gap: 8px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--ml-border, rgba(127, 127, 127, 0.25));
+  }
+
+  .history-date {
+    grid-area: date;
+    font-size: 0.8em;
+    opacity: 0.7;
+  }
+
+  .history-pwd {
+    grid-area: pwd;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &.revealed {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    &.muted {
+      font-family: inherit;
+      white-space: normal;
+      font-size: 0.85em;
+      opacity: 0.6;
+      font-style: italic;
+    }
+  }
+
+  .history-actions {
+    grid-area: actions;
+    display: flex;
+
+    .mat-mdc-icon-button {
+      width: 40px;
+      height: 40px;
+      padding: 8px;
+    }
+  }
+}

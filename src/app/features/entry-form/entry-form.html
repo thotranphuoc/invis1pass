@@ -87,6 +87,41 @@
       </div>
     </div>
 
+    @if (isEdit() && (passwordUpdatedAt() || passwordHistory().length)) {
+      <div class="password-history">
+        <div class="history-header">
+          <mat-icon>history</mat-icon>
+          <span>{{ 'entry.passwordHistory' | translate }}</span>
+        </div>
+        @if (passwordUpdatedAt(); as updated) {
+          <div class="history-last">{{ 'entry.passwordLastChanged' | translate }}: {{ updated | date: 'dd/MM/yyyy HH:mm' }}</div>
+        }
+        <ul class="history-list">
+          @for (h of passwordHistory(); track h.changedAt; let i = $index) {
+            <li class="history-item">
+              <span class="history-date">{{ h.changedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              @if (h.oldPassword; as old) {
+                <code class="history-pwd" [class.revealed]="revealedHistory() === i">{{ revealedHistory() === i ? old : '••••••••' }}</code>
+                <span class="history-actions">
+                  <button mat-icon-button type="button" (click)="toggleHistoryReveal(i)" [matTooltip]="(revealedHistory() === i ? 'vault.hidePassword' : 'vault.showPassword') | translate">
+                    <mat-icon>{{ revealedHistory() === i ? 'visibility_off' : 'visibility' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="copyHistoryPassword(old)" [matTooltip]="'vault.copyPassword' | translate">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="restoreHistoryPassword(old)" [matTooltip]="'entry.restorePassword' | translate">
+                    <mat-icon>restore</mat-icon>
+                  </button>
+                </span>
+              } @else {
+                <span class="history-pwd muted">{{ 'entry.passwordChangedOnly' | translate }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     <mat-form-field appearance="outline">
       <mat-label>{{ 'entry.notes' | translate }}</mat-label>
       <textarea matInput [ngModel]="notes()" (ngModelChange)="notes.set($event)" name="notes" rows="3"></textarea>

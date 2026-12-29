@@ -79,7 +79,7 @@ export class Passcode implements OnInit {
     try {
       const key = await this.biometric.authenticate();
       await this.vault.unlockWithKey(key);
-      this.router.navigate(['/dashboard']);
+      this.goAfterUnlock();
     } catch (err) {
       // User cancelled or biometric failed — fall back to passcode input silently
       const msg = err instanceof Error ? err.message : '';
@@ -122,7 +122,7 @@ export class Passcode implements OnInit {
         this.loading.set(false);
         return; // stay on page to show the offer
       }
-      this.router.navigate(['/dashboard']);
+      this.goAfterUnlock();
     } catch {
       this.error.set('passcode.invalid');
     } finally {
@@ -139,11 +139,11 @@ export class Passcode implements OnInit {
       await this.biometric.register(key, email);
       this.biometricRegistered.set(true);
       this.offerBiometricRegister.set(false);
-      this.router.navigate(['/dashboard']);
+      this.goAfterUnlock();
     } catch {
       this.error.set('biometric.registerFailed');
       this.offerBiometricRegister.set(false);
-      this.router.navigate(['/dashboard']);
+      this.goAfterUnlock();
     } finally {
       this.biometricLoading.set(false);
     }
@@ -151,6 +151,19 @@ export class Passcode implements OnInit {
 
   skipBiometricRegister(): void {
     this.offerBiometricRegister.set(false);
+    this.goAfterUnlock();
+  }
+
+  /** After unlock, go back to the screen that was open when auto-lock kicked in. */
+  private goAfterUnlock(): void {
+    const url = this.vault.peekResumeUrl();
+    if (url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/passcode')) {
+      // Only the entry form consumes a resume snapshot; other screens just reopen
+      if (!url.startsWith('/vault/')) this.vault.clearResume();
+      this.router.navigateByUrl(url);
+      return;
+    }
+    this.vault.clearResume();
     this.router.navigate(['/dashboard']);
   }
 

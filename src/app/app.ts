@@ -42,8 +42,9 @@ export class App implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.settings.applyThemeAndAccent();
-    this.sub = this.activity.lockRequested.subscribe(() => {
-      this.vault.lock();
+    this.sub = this.activity.lockRequested.subscribe(async () => {
+      // Let the open screen auto-save / snapshot itself, then return there after unlock
+      await this.vault.autoLock(this.router.url);
       this.router.navigate(['/passcode']);
     });
   }

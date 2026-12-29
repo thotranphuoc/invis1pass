@@ -2,7 +2,7 @@ import { Injectable, isDevMode } from '@angular/core';
 import { SupabaseService } from './supabase.service';
 import { AuthService } from './auth.service';
 
-export type ErrorContext = 'unhandled' | 'promise' | 'vault_save' | 'vault_load' | 'auth' | 'hibp';
+export type ErrorContext = 'unhandled' | 'promise' | 'vault_save' | 'vault_load' | 'auth' | 'hibp' | 'before_lock' | 'before_lock_draft';
 
 // Fields that must NEVER appear in logs (zero-knowledge guarantee)
 const SENSITIVE_PATTERNS = [

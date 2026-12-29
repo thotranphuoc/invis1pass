@@ -85,7 +85,14 @@
     "strengthStrong": "Mạnh",
     "strengthVeryStrong": "Rất mạnh",
     "breachChecking": "Đang kiểm tra…",
-    "saveError": "Không thể lưu kho. Kiểm tra kết nối và thử lại."
+    "saveError": "Không thể lưu kho. Kiểm tra kết nối và thử lại.",
+    "autoSaved": "Đã tự động lưu thay đổi.",
+    "autoSavedBeforeLock": "Thay đổi đã được tự động lưu trước khi vault khóa.",
+    "draftRestored": "Đã khôi phục nội dung chưa lưu trước khi vault khóa. Nhớ bấm Lưu.",
+    "passwordHistory": "Lịch sử đổi mật khẩu",
+    "passwordLastChanged": "Đổi lần cuối",
+    "passwordChangedOnly": "Đã đổi mật khẩu (chỉ lưu 2 mật khẩu cũ gần nhất)",
+    "restorePassword": "Dùng lại mật khẩu này"
   },
   "settings": {
     "title": "Cài đặt",
