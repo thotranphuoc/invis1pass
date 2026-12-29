@@ -104,6 +104,10 @@ describe('Passcode screen', () => {
     await fixture.whenStable();
     expect(text()).not.toContain('biometric.offerTitle');
     expect(text()).toContain('passcode.hint');
+    // The form is back: it must not hold the passcode that was typed before
+    expect(screen.passcode()).toBe('');
+    await screen.submit();
+    expect(vault.isUnlocked()).toBe(false);
   });
 
   it('explains when the device cannot do biometric unlock', async () => {

@@ -148,6 +148,9 @@ export class Passcode implements OnInit {
         this.biometricAvailable() &&
         !this.biometricRegistered();
       await this.vault.unlock(pass, shouldOfferBiometric);
+      // This screen can come back after an auto-lock: never with the passcode filled in
+      this.passcode.set('');
+      this.confirmPasscode.set('');
 
       if (shouldOfferBiometric) {
         this.offerRequested.set(true);
