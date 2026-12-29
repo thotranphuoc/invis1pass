@@ -66,6 +66,7 @@ export class Dashboard implements OnDestroy {
   readonly folderFilter = signal<string>('');
   readonly revealedId = signal<string | null>(null);
   readonly copiedId = signal<string | null>(null);
+  readonly copiedUsernameId = signal<string | null>(null);
   readonly clipboardCountdown = signal<number>(0);
   private clipboardTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -117,8 +118,47 @@ export class Dashboard implements OnDestroy {
     return this.folders().find((f) => f.id === id)?.name ?? '';
   }
 
+  /** Hostnames whose favicon failed to load — show the fallback icon instead of retrying. */
+  private readonly failedFavicons = signal<ReadonlySet<string>>(new Set());
+
+  getFaviconUrl(url: string): string | null {
+    const hostname = this.getHostname(url);
+    if (!hostname || this.failedFavicons().has(hostname)) return null;
+    return `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`;
+  }
+
+  onFaviconError(url: string): void {
+    const hostname = this.getHostname(url);
+    if (hostname) this.failedFavicons.update((s) => new Set(s).add(hostname));
+  }
+
+  /** Real domain only (e.g. "mail.google.com") — free text like an address or "office" yields null. */
+  private getHostname(url: string): string | null {
+    const raw = url?.trim();
+    if (!raw || /\s/.test(raw)) return null;
+    try {
+      const hostname = new URL(this.normalizeUrl(raw)).hostname.toLowerCase();
+      return /^([a-z0-9-]+\.)+[a-z0-9-]{2,}$/.test(hostname) && !/^[\d.]+$/.test(hostname)
+        ? hostname
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  normalizeUrl(url: string): string {
+    return /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `https://${url}`;
+  }
+
   toggleReveal(entry: VaultEntry): void {
     this.revealedId.set(this.revealedId() === entry.id ? null : entry.id);
+  }
+
+  async copyUsername(entry: VaultEntry): Promise<void> {
+    if (!entry.username) return;
+    await navigator.clipboard.writeText(entry.username);
+    this.copiedUsernameId.set(entry.id);
+    setTimeout(() => this.copiedUsernameId.set(null), 2000);
   }
 
   async copyPassword(entry: VaultEntry): Promise<void> {
