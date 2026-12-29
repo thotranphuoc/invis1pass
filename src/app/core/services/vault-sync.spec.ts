@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { VaultKeyMismatchError, VaultStateService } from './vault-state.service';
+import { VaultKeyMismatchError, VaultStateService, WrongPasscodeError } from './vault-state.service';
 import { EncryptionService } from './encryption.service';
 import { VaultApiService, type VaultBlob, type VaultRow } from './vault-api.service';
 import type { SupabaseService } from './supabase.service';
@@ -145,6 +145,18 @@ describe('saving the vault', () => {
       expect(await storedTitles(server)).toEqual(['A', 'B']);
     });
 
+    it('says so when offline changes cannot be read after the passcode changed elsewhere', async () => {
+      server.offline = true;
+      await a.vault.addEntry(newEntry('A'));
+      await a.vault.autoLock('/dashboard');
+      expect(a.vault.hasPendingChanges()).toBe(true);
+      server.offline = false;
+      await b.vault.changePasscode(PASSCODE, NEW_PASSCODE);
+      await a.vault.unlock(NEW_PASSCODE);
+      expect(a.vault.saveError()).toBe('vault.unsavedLost');
+      expect(a.vault.hasPendingChanges()).toBe(false);
+    });
+
     it('drops unsaved changes on a full lock (sign out)', async () => {
       server.offline = true;
       await a.vault.addEntry(newEntry('A'));
@@ -159,6 +171,12 @@ describe('saving the vault', () => {
     it('removes the biometric record, which holds the old key', async () => {
       await a.vault.changePasscode(PASSCODE, NEW_PASSCODE);
       expect(a.unregister).toHaveBeenCalledExactlyOnceWith('u1');
+    });
+
+    it('tells a wrong passcode from a connection problem', async () => {
+      await expect(a.vault.changePasscode('00000000', NEW_PASSCODE)).rejects.toBeInstanceOf(WrongPasscodeError);
+      server.offline = true;
+      await expect(a.vault.changePasscode(PASSCODE, NEW_PASSCODE)).rejects.not.toBeInstanceOf(WrongPasscodeError);
     });
 
     it('keeps the biometric record when the current passcode is wrong', async () => {
@@ -228,6 +246,12 @@ describe('VaultApiService.updateVault', () => {
     expect(init?.method).toBe('PATCH');
     expect(params.get('user_id')).toBe('eq.u1');
     expect(params.get('updated_at')).toBe(`eq.${version}`);
+  });
+
+  it('can be cut off, so a hanging request does not hold back the auto-lock', async () => {
+    const { request, service } = api([{ updated_at: 'next' }]);
+    await service.updateVault('u1', version, blob);
+    expect(request.mock.calls[0]![1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('returns null when no row matched', async () => {

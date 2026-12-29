@@ -8,9 +8,9 @@ import {
   OnInit,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { VaultStateService } from '../../core/services/vault-state.service';
+import { VaultSaveError, VaultStateService, WrongPasscodeError } from '../../core/services/vault-state.service';
+import { SignOutService } from '../../core/services/sign-out.service';
 import { VaultApiService } from '../../core/services/vault-api.service';
 import { EncryptionService } from '../../core/services/encryption.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -75,7 +75,7 @@ export class Settings implements OnInit {
   private readonly settings = inject(SettingsService);
   private readonly biometric = inject(BiometricService);
   private readonly i18n = inject(I18nService);
-  private readonly router = inject(Router);
+  private readonly signOutService = inject(SignOutService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly backupApi = inject(BackupSettingsApiService);
@@ -290,8 +290,12 @@ export class Settings implements OnInit {
           { duration: 8000 }
         );
       }
-    } catch {
-      this.changePasscodeError.set('passcode.invalid');
+    } catch (err) {
+      this.changePasscodeError.set(
+        err instanceof WrongPasscodeError || err instanceof VaultSaveError
+          ? err.message
+          : 'settings.passcodeChangeFailed'
+      );
     }
   }
 
@@ -363,7 +367,11 @@ export class Settings implements OnInit {
       (f) => f && typeof f.id === 'string' && typeof f.name === 'string'
     );
     await this.vault.mergePayload({ entries: validEntries, folders: validFolders });
-    this.importCsvResult.set(this.i18n.translate('settings.importVaultSuccess'));
+    this.importCsvResult.set(
+      this.vault.hasUnsavedChanges()
+        ? this.i18n.translate('settings.importNotSaved', { count: `${validEntries.length}` })
+        : this.i18n.translate('settings.importVaultSuccess')
+    );
   }
 
   exportCsvTemplate(): void {
@@ -486,9 +494,7 @@ export class Settings implements OnInit {
     this.biometricRegistered.set(false);
   }
 
-  async signOut(): Promise<void> {
-    this.vault.lock();
-    await this.auth.signOut();
-    this.router.navigate(['/login']);
+  signOut(): Promise<void> {
+    return this.signOutService.signOut();
   }
 }

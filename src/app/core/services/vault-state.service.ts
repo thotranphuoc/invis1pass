@@ -46,6 +46,13 @@ const MAX_SAVE_ATTEMPTS = 5;
 /** An error whose message is a translation key that can be shown to the user. */
 export class VaultSaveError extends Error {}
 
+/** The key does not open the vault data: a wrong passcode, not a network or server problem. */
+export class WrongPasscodeError extends Error {
+  constructor() {
+    super('passcode.invalid');
+  }
+}
+
 /** The stored biometric key no longer opens the vault. */
 export class VaultKeyMismatchError extends Error {}
 
@@ -117,9 +124,13 @@ export class VaultStateService {
   }
 
   private async decryptRow(row: VaultRow, key: CryptoKey): Promise<VaultPayload> {
-    const data: VaultPayload = JSON.parse(await this.encryption.decrypt(row.encrypted, row.iv, key));
-    if (!data.entries || !data.folders) throw new Error('Invalid vault data');
-    return { entries: data.entries, folders: data.folders };
+    try {
+      const data: VaultPayload = JSON.parse(await this.encryption.decrypt(row.encrypted, row.iv, key));
+      if (data.entries && data.folders) return { entries: data.entries, folders: data.folders };
+    } catch {
+      // handled below
+    }
+    throw new WrongPasscodeError();
   }
 
   private startSession(session: VaultSession): void {
@@ -132,7 +143,7 @@ export class VaultStateService {
 
   /** Start from the server copy, then re-apply changes that could not be saved earlier. */
   private async openSession(key: CryptoKey, row: VaultRow, data: VaultPayload): Promise<void> {
-    const pending = await this.takeUnsaved(row.user_id, key);
+    const { pending, lost } = await this.takeUnsaved(row.user_id, key);
     const latest = pending ? mergeVaults(pending.synced, pending.latest, data) : data;
     this.startSession({
       uid: row.user_id,
@@ -143,21 +154,22 @@ export class VaultStateService {
       latest,
     });
     if (pending) await this.save();
+    else if (lost) this.saveError.set('vault.unsavedLost');
   }
 
   private async takeUnsaved(
     uid: string,
     key: CryptoKey
-  ): Promise<Pick<VaultSession, 'synced' | 'latest'> | null> {
+  ): Promise<{ pending: Pick<VaultSession, 'synced' | 'latest'> | null; lost: boolean }> {
     // Still unlocked: the login session expired and the user signed in again
     const live = this.session;
-    if (live?.uid === uid && live.latest !== live.synced) return live;
+    if (live?.uid === uid && live.latest !== live.synced) return { pending: live, lost: false };
     const u = this.unsaved;
-    if (u?.uid !== uid) return null;
+    if (u?.uid !== uid) return { pending: null, lost: false };
     try {
-      return JSON.parse(await this.encryption.decrypt(u.encrypted, u.iv, key));
+      return { pending: JSON.parse(await this.encryption.decrypt(u.encrypted, u.iv, key)), lost: false };
     } catch {
-      return null; // passcode changed elsewhere: these changes can no longer be read
+      return { pending: null, lost: true }; // passcode changed elsewhere: these changes can no longer be read
     }
   }
 
@@ -265,6 +277,11 @@ export class VaultStateService {
   hasUnsavedChanges(): boolean {
     const s = this.session;
     return !s || s.latest !== s.synced;
+  }
+
+  /** True when signing out now would lose changes, also while locked. */
+  hasPendingChanges(): boolean {
+    return this.session ? this.hasUnsavedChanges() : !!this.unsaved;
   }
 
   /** Writes to the server run one at a time, so this tab never conflicts with itself. */

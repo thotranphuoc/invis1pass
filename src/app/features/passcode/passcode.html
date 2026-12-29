@@ -35,7 +35,7 @@
       </h1>
 
       <p class="ip-auth-tagline loading-state">
-        @if (hasVault() === null) { {{ 'common.loading' | translate }} }
+        @if (hasVault() === null && !loadFailed()) { {{ 'common.loading' | translate }} }
       </p>
 
       @if (biometricUpgraded()) {
@@ -98,6 +98,9 @@
 
         @if (error()) {
           <p class="error">{{ error() | translate }}</p>
+        }
+        @if (loadFailed()) {
+          <button mat-stroked-button type="button" (click)="loadVault()">{{ 'common.retry' | translate }}</button>
         }
 
         <button

@@ -43,7 +43,8 @@
     "signedInAs": "Đã đăng nhập: {{email}}",
     "signOutAndUseAnother": "Đăng xuất và dùng tài khoản khác",
     "mismatch": "Mã không trùng khớp",
-    "invalid": "Mã không đúng"
+    "invalid": "Mã không đúng",
+    "connectionError": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."
   },
   "vault": {
     "title": "Kho mật khẩu",
@@ -64,7 +65,10 @@
     "deleteConfirm": "Xóa mục này?",
     "saveError": "Không thể lưu kho. Kiểm tra kết nối và thử lại.",
     "sessionExpired": "Chưa lưu: phiên đăng nhập đã hết hạn. Đăng nhập lại ngay trong tab này để lưu thay đổi.",
-    "passcodeChangedElsewhere": "Chưa lưu: mã bảo vệ đã được đổi trên thiết bị khác. Hãy sao chép các thay đổi trước khi khóa kho, rồi mở lại bằng mã mới."
+    "passcodeChangedElsewhere": "Chưa lưu: mã bảo vệ đã được đổi trên thiết bị khác. Hãy sao chép các thay đổi trước khi khóa kho, rồi mở lại bằng mã mới.",
+    "unsavedLost": "Một số thay đổi chưa lưu trên thiết bị này không khôi phục được vì mã bảo vệ đã đổi ở nơi khác. Hãy kiểm tra và nhập lại.",
+    "signOutUnsaved": "Có thay đổi chưa lưu lên máy chủ. Đăng xuất bây giờ sẽ mất các thay đổi đó.",
+    "copyFailed": "Không sao chép được. Bấm vào trang rồi thử lại."
   },
   "entry": {
     "edit": "Chỉnh sửa mục",
@@ -130,6 +134,7 @@
     "deleteFolderConfirm": "Xóa thư mục này? Các mục sẽ không còn thuộc thư mục.",
     "importPasscodePrompt": "Nhập mã bảo vệ của file sao lưu",
     "importNotSaved": "Đã đọc {{count}} mục nhưng chưa lưu được lên máy chủ. Đừng tải lại trang, đăng xuất hay nhập lại file: các mục sẽ được lưu cùng lần lưu thành công tiếp theo.",
+    "passcodeChangeFailed": "Chưa xác nhận được việc đổi mã. Kiểm tra mạng rồi thử lại. Nếu lần mở khóa sau mã cũ không đúng, hãy dùng mã mới.",
     "emailBackup": "Sao lưu vault qua email",
     "emailBackupHint": "Tự động gửi bản sao lưu đã mã hóa của vault tới một email dự phòng (khác email đăng nhập). Khôi phục bằng \"Nhập vault\" và passcode tại thời điểm sao lưu.",
     "emailBackupEmail": "Email nhận sao lưu",
@@ -167,7 +172,8 @@
     "processing": "Đang quét ảnh…",
     "notFound": "Không tìm thấy mã QR. Thử chụp ảnh rõ hơn với đủ ánh sáng, hoặc crop sát vào mã QR.",
     "decodeError": "Không đọc được ảnh. Thử lại.",
-    "notTotp": "Mã QR không chứa TOTP secret. Hãy đảm bảo đây là mã QR của Authenticator."
+    "notTotp": "Mã QR không chứa TOTP secret. Hãy đảm bảo đây là mã QR của Authenticator.",
+    "unsupported": "Mã QR này dùng kiểu mã khác chuẩn (không phải SHA-1, 6 số, 30 giây) nên InvisiPass chưa hỗ trợ. Hãy dùng ứng dụng xác thực khác cho tài khoản này."
   },
   "totp": {
     "secret": "TOTP Secret (2FA)",
@@ -230,6 +236,7 @@
     "or": "hoặc",
     "skip": "Bỏ qua",
     "clear": "Xóa",
+    "retry": "Thử lại",
     "backToSettings": "Quay lại Cài đặt"
   },
   "static": {

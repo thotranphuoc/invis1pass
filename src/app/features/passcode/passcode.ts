@@ -8,8 +8,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { VaultKeyMismatchError, VaultStateService } from '../../core/services/vault-state.service';
-import { VaultApiService } from '../../core/services/vault-api.service';
+import { VaultKeyMismatchError, VaultStateService, WrongPasscodeError } from '../../core/services/vault-state.service';
+import { SignOutService } from '../../core/services/sign-out.service';
+import { VaultApiService, type VaultRow } from '../../core/services/vault-api.service';
 import { BiometricService, BiometricUnsupportedError } from '../../core/services/biometric.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -45,6 +46,7 @@ export class Passcode implements OnInit {
   private readonly biometric = inject(BiometricService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+  private readonly signOutService = inject(SignOutService);
   private readonly snackBar = inject(MatSnackBar);
 
   readonly passcode = signal('');
@@ -58,7 +60,10 @@ export class Passcode implements OnInit {
   readonly biometricAvailable = signal(false);
   readonly biometricRegistered = signal(false);
   readonly biometricLoading = signal(false);
-  readonly offerBiometricRegister = signal(false);
+  readonly loadFailed = signal(false);
+  private readonly offerRequested = signal(false);
+  /** Not after an auto-lock: the key to register is gone. */
+  readonly offerBiometricRegister = computed(() => this.offerRequested() && this.vault.isUnlocked());
   readonly biometricUpgraded = computed(
     () => this.biometric.passcodeChangeAdvised() && !this.biometricRegistered()
   );
@@ -71,7 +76,20 @@ export class Passcode implements OnInit {
     this.biometricAvailable.set(this.biometric.isAvailable());
     this.biometricRegistered.set(this.biometric.isRegistered(this.auth.user()?.id));
 
-    const row = await this.vaultApi.getVault();
+    await this.loadVault();
+  }
+
+  async loadVault(): Promise<void> {
+    this.loadFailed.set(false);
+    this.error.set('');
+    let row: VaultRow | null;
+    try {
+      row = await this.vaultApi.getVault();
+    } catch {
+      this.loadFailed.set(true);
+      this.error.set('passcode.connectionError');
+      return;
+    }
     this.hasVault.set(!!row);
 
     // Auto-trigger biometric prompt when re-opening an existing vault
@@ -132,13 +150,13 @@ export class Passcode implements OnInit {
       await this.vault.unlock(pass, shouldOfferBiometric);
 
       if (shouldOfferBiometric) {
-        this.offerBiometricRegister.set(true);
+        this.offerRequested.set(true);
         this.loading.set(false);
         return; // stay on page to show the offer
       }
       this.goAfterUnlock();
-    } catch {
-      this.error.set('passcode.invalid');
+    } catch (err) {
+      this.error.set(err instanceof WrongPasscodeError ? err.message : 'passcode.connectionError');
     } finally {
       this.loading.set(false);
     }
@@ -153,13 +171,13 @@ export class Passcode implements OnInit {
     try {
       await this.biometric.register(key, uid, email);
       this.biometricRegistered.set(true);
-      this.offerBiometricRegister.set(false);
+      this.offerRequested.set(false);
       this.goAfterUnlock();
     } catch (err) {
       // The vault is open, so this screen closes: say it in a snackbar
       const reason = err instanceof BiometricUnsupportedError ? err.message : 'biometric.registerFailed';
       this.snackBar.open(this.i18n.translate(reason), this.i18n.translate('common.ok'), { duration: 8000 });
-      this.offerBiometricRegister.set(false);
+      this.offerRequested.set(false);
       this.goAfterUnlock();
     } finally {
       this.biometricLoading.set(false);
@@ -167,7 +185,7 @@ export class Passcode implements OnInit {
   }
 
   skipBiometricRegister(): void {
-    this.offerBiometricRegister.set(false);
+    this.offerRequested.set(false);
     this.goAfterUnlock();
   }
 
@@ -184,9 +202,7 @@ export class Passcode implements OnInit {
     this.router.navigate(['/dashboard']);
   }
 
-  async signOut(): Promise<void> {
-    this.vault.lock();
-    await this.auth.signOut();
-    this.router.navigate(['/login']);
+  signOut(): Promise<void> {
+    return this.signOutService.signOut();
   }
 }

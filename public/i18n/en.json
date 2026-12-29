@@ -43,7 +43,8 @@
     "signedInAs": "Signed in as {{email}}",
     "signOutAndUseAnother": "Sign out and use another account",
     "mismatch": "Passcodes do not match",
-    "invalid": "Invalid passcode"
+    "invalid": "Invalid passcode",
+    "connectionError": "Could not reach the server. Check your connection and try again."
   },
   "vault": {
     "title": "Vault",
@@ -64,7 +65,10 @@
     "deleteConfirm": "Delete this entry?",
     "saveError": "Could not save vault. Check your connection and try again.",
     "sessionExpired": "Not saved: your sign-in has expired. Sign in again in this tab to save your changes.",
-    "passcodeChangedElsewhere": "Not saved: the passcode was changed on another device. Copy your changes before locking the vault, then unlock with the new passcode."
+    "passcodeChangedElsewhere": "Not saved: the passcode was changed on another device. Copy your changes before locking the vault, then unlock with the new passcode.",
+    "unsavedLost": "Some unsaved changes on this device could not be recovered because the passcode was changed elsewhere. Please check and enter them again.",
+    "signOutUnsaved": "Some changes have not been saved to the server. Signing out now will lose them.",
+    "copyFailed": "Could not copy. Click the page and try again."
   },
   "entry": {
     "edit": "Edit entry",
@@ -130,6 +134,7 @@
     "deleteFolderConfirm": "Delete this folder? Entries will be unassigned.",
     "importPasscodePrompt": "Enter passcode of the backup file",
     "importNotSaved": "{{count}} entries were read but not saved to the server yet. Do not reload, sign out or import the file again: they will be saved with the next successful save.",
+    "passcodeChangeFailed": "The passcode change could not be confirmed. Check your connection and try again. If the old passcode stops working, use the new one.",
     "emailBackup": "Email vault backup",
     "emailBackupHint": "Automatically send an encrypted copy of your vault to a backup email (different from your login email). Restore it with \"Import vault\" and the passcode you used at backup time.",
     "emailBackupEmail": "Backup email",
@@ -167,7 +172,8 @@
     "processing": "Scanning image…",
     "notFound": "No QR code found. Try a clearer photo with good lighting, or crop tightly around the QR code.",
     "decodeError": "Could not read the image. Try again.",
-    "notTotp": "QR code doesn't contain a TOTP secret. Make sure it's an Authenticator QR code."
+    "notTotp": "QR code doesn't contain a TOTP secret. Make sure it's an Authenticator QR code.",
+    "unsupported": "This QR code uses non-standard settings (not SHA-1, 6 digits, 30 seconds) that InvisiPass does not support yet. Use another authenticator app for this account."
   },
   "totp": {
     "secret": "TOTP Secret (2FA)",
@@ -230,6 +236,7 @@
     "or": "or",
     "skip": "Skip for now",
     "clear": "Clear",
+    "retry": "Try again",
     "backToSettings": "Back to Settings"
   },
   "static": {
