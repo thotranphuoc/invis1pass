@@ -212,6 +212,7 @@
     "checkBreaches": "Kiểm tra rò rỉ (HIBP)",
     "checkingBreaches": "Đang kiểm tra…",
     "breachCheckDone": "Kiểm tra hoàn tất",
+    "breachCheckFailed": "Chưa kiểm tra được {{count}}/{{total}} mật khẩu. Kiểm tra kết nối rồi thử lại.",
     "allClear": "Tất cả mật khẩu đều an toàn!",
     "strengthWeak": "Yếu",
     "strengthFair": "Trung bình",

@@ -51,10 +51,17 @@
         <span class="breach-progress-label">{{ breachProgress() }}%</span>
       }
       @if (breachDone() && !breachChecking()) {
-        <span class="breach-done">
-          <mat-icon>check_circle</mat-icon>
-          {{ 'health.breachCheckDone' | translate }}
-        </span>
+        @if (breachFailed()) {
+          <span class="breach-done breach-failed">
+            <mat-icon>warning</mat-icon>
+            {{ 'health.breachCheckFailed' | translate: { count: '' + breachFailed(), total: '' + vaultSize() } }}
+          </span>
+        } @else {
+          <span class="breach-done">
+            <mat-icon>check_circle</mat-icon>
+            {{ 'health.breachCheckDone' | translate }}
+          </span>
+        }
       }
     </div>
 

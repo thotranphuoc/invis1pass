@@ -212,6 +212,7 @@
     "checkBreaches": "Check for breaches (HIBP)",
     "checkingBreaches": "Checking breaches…",
     "breachCheckDone": "Breach check complete",
+    "breachCheckFailed": "Could not check {{count}} of {{total}} passwords. Check your connection and try again.",
     "allClear": "All passwords look healthy!",
     "strengthWeak": "Weak",
     "strengthFair": "Fair",

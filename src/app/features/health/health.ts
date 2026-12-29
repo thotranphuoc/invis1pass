@@ -51,6 +51,9 @@ export class Health implements OnInit {
   readonly breachProgress = signal(0);
   readonly breachedIds = signal<Set<string>>(new Set());
   readonly breachDone = signal(false);
+  /** Entries the last check could not look up. */
+  readonly breachFailed = signal(0);
+  readonly vaultSize = computed(() => this.vault.entries().length);
   readonly revealedId = signal<string | null>(null);
 
   readonly healthEntries = computed<EntryHealth[]>(() => {
@@ -115,6 +118,7 @@ export class Health implements OnInit {
     this.breachProgress.set(0);
     this.breachDone.set(false);
     const newBreached = new Set<string>();
+    let failed = 0;
 
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i]!;
@@ -122,12 +126,15 @@ export class Health implements OnInit {
         const hit = await this.hibp.isBreached(e.password);
         if (hit) newBreached.add(e.id);
       } catch {
-        // network failure — skip this entry
+        // Not checked: keep what an earlier check found
+        failed++;
+        if (this.breachedIds().has(e.id)) newBreached.add(e.id);
       }
       this.breachProgress.set(Math.round(((i + 1) / entries.length) * 100));
     }
 
     this.breachedIds.set(newBreached);
+    this.breachFailed.set(failed);
     this.breachChecking.set(false);
     this.breachDone.set(true);
   }
