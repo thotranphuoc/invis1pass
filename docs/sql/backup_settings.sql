@@ -30,10 +30,8 @@ create policy "Users can update own backup settings"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-create policy "Users can delete own backup settings"
-  on public.backup_settings for delete
-  to authenticated
-  using (auth.uid() = user_id);
+-- No delete policy: the app turns backups off with frequency = 'off' and never deletes the row.
+revoke delete, truncate on public.backup_settings from anon, authenticated;
 
 -- Users may only write email/frequency; the send-status columns belong to the Edge Function
 -- (service_role), so a user cannot reset last_manual_at to bypass the "send now" rate limit.

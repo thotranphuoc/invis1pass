@@ -9,6 +9,7 @@ tới email dự phòng mà user cấu hình trong Settings. Server vẫn không
 |---|---|
 | Bảng `backup_settings`, cron job `invisipass-vault-backup` (01:00 UTC hằng ngày), hàm `verify_backup_cron_secret` | `supabase/migrations/20261005120000_email_backup.sql` |
 | Edge Function (deploy `--no-verify-jwt`) | `supabase/functions/send-vault-backup/index.ts` |
+| Giới hạn "Gửi ngay" (giữ lượt trước khi gửi; gửi lỗi vẫn tính lượt) | `supabase/functions/send-vault-backup/manual-slot.ts` |
 | Secrets function | `RESEND_API_KEY`, `BACKUP_FROM_EMAIL` |
 | Secret cho cron | Sinh ngẫu nhiên trong Postgres, lưu ở Supabase Vault (`invisipass_backup_cron_secret`) — không nằm trong file nào |
 

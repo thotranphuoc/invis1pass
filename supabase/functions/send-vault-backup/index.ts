@@ -9,6 +9,7 @@
 // Deploy with --no-verify-jwt: the cron call has no JWT; auth is checked below.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { type BackupRow, claimManualSlot } from './manual-slot.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -19,7 +20,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const INTERVAL_MS: Record<string, number> = { daily: DAY_MS, weekly: 7 * DAY_MS, monthly: 30 * DAY_MS };
 // Cron runs once a day; allow some slack so a run a few minutes early still counts as due.
 const DUE_SLACK_MS = 2 * 60 * 60 * 1000;
-const MANUAL_COOLDOWN_MS = 10 * 60 * 1000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,14 +28,6 @@ const CORS = {
 };
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-
-interface BackupRow {
-  user_id: string;
-  email: string;
-  frequency: string;
-  last_sent_at: string | null;
-  last_manual_at: string | null;
-}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -70,7 +62,7 @@ function emailHtml(updatedAt: string): string {
 }
 
 /** Send one user's backup. Returns 'ok' or an error message; records the result. */
-async function sendBackup(row: BackupRow, manual: boolean): Promise<string> {
+async function sendBackup(row: BackupRow): Promise<string> {
   let status: string;
   try {
     const { data: vault, error } = await admin
@@ -112,7 +104,6 @@ async function sendBackup(row: BackupRow, manual: boolean): Promise<string> {
     .update({
       last_status: status,
       ...(status === 'ok' ? { last_sent_at: now } : {}),
-      ...(manual ? { last_manual_at: now } : {}),
     })
     .eq('user_id', row.user_id);
   return status;
@@ -144,7 +135,7 @@ Deno.serve(async (req) => {
     let failed = 0;
     for (const row of (data ?? []) as BackupRow[]) {
       if (!isDue(row, now)) continue;
-      (await sendBackup(row, false)) === 'ok' ? sent++ : failed++;
+      (await sendBackup(row)) === 'ok' ? sent++ : failed++;
     }
     return json({ sent, failed });
   }
@@ -154,16 +145,8 @@ Deno.serve(async (req) => {
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
   if (userErr || !userData.user) return json({ error: 'unauthorized' }, 401);
 
-  const { data: row, error } = await admin
-    .from('backup_settings')
-    .select('user_id, email, frequency, last_sent_at, last_manual_at')
-    .eq('user_id', userData.user.id)
-    .maybeSingle();
-  if (error) return json({ error: error.message }, 500);
-  if (!row) return json({ error: 'no_backup_email' }, 400);
-  if (row.last_manual_at && Date.now() - new Date(row.last_manual_at).getTime() < MANUAL_COOLDOWN_MS) {
-    return json({ error: 'rate_limited' }, 429);
-  }
-  const status = await sendBackup(row as BackupRow, true);
+  const slot = await claimManualSlot(admin, userData.user.id, Date.now());
+  if ('error' in slot) return json({ error: slot.error }, slot.httpStatus);
+  const status = await sendBackup(slot.row);
   return status === 'ok' ? json({ ok: true }) : json({ error: status }, 502);
 });
