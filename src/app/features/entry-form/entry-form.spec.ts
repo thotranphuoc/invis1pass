@@ -11,9 +11,11 @@ describe('EntryForm saving', () => {
   let vault: VaultStateService;
   let uid: string | null;
   let routeParams: Record<string, string>;
+  let hold: Promise<void>;
 
   beforeEach(async () => {
     uid = 'u1';
+    hold = Promise.resolve();
     let row: VaultRow | null = null;
     let n = 0;
     const write = async (user_id: string, blob: VaultBlob) => {
@@ -23,8 +25,10 @@ describe('EntryForm saving', () => {
     const api = {
       getVault: async () => row,
       insertVault: write,
-      updateVault: (user: string, version: string, blob: VaultBlob) =>
-        row?.updated_at === version ? write(user, blob) : Promise.resolve(null),
+      updateVault: async (user: string, version: string, blob: VaultBlob) => {
+        await hold;
+        return row?.updated_at === version ? write(user, blob) : null;
+      },
     };
     TestBed.configureTestingModule({
       providers: [
@@ -97,5 +101,26 @@ describe('EntryForm saving', () => {
     await vi.waitFor(() => expect(resumed.notes()).toBe('typed before the lock'));
     expect(resumed.title()).toBe('');
     expect(resumed.username()).toBe('changed elsewhere');
+  });
+
+  it('does not duplicate a new entry when the vault locks while it is being saved', async () => {
+    let release!: () => void;
+    hold = new Promise((r) => (release = r));
+    const form = await open();
+    fill(form);
+    const saving = form.save();
+    await vi.waitFor(() => expect(vault.entries()).toHaveLength(1));
+    const locking = vault.autoLock('/dashboard'); // the form hands over its draft and address
+    release();
+    await Promise.all([saving, locking]);
+    await vault.unlock('12345678');
+
+    const id = vault.peekResumeUrl()!.split('/').pop()!;
+    expect(vault.getEntry(id)?.title).toBe('Gmail');
+    (TestBed.inject(ActivatedRoute) as { snapshot: unknown }).snapshot = { paramMap: convertToParamMap({ id }) };
+    const resumed = await open(id);
+    await vi.waitFor(() => expect(resumed.title()).toBe('Gmail'));
+    await resumed.save();
+    expect(vault.entries()).toHaveLength(1);
   });
 });

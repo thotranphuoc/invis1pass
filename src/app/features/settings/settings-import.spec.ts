@@ -94,6 +94,12 @@ describe('Settings CSV import', () => {
     expect(vault.entries()).toHaveLength(2);
   });
 
+  it('gives the real reason when the passcode was changed on another device', async () => {
+    vault.save = async () => vault.saveError.set('vault.passcodeChangedElsewhere');
+    await settings.importCsv(csv(...rows(2)));
+    expect(settings.importCsvResult()).toBe('vault.passcodeChangedElsewhere');
+  });
+
   it('writes nothing when no row is usable', async () => {
     await settings.importCsv(csv('No password,user,,,'));
     expect(updates).toBe(0);
