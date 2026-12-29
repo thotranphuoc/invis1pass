@@ -120,6 +120,33 @@
     "deleteFolderConfirm": "Delete this folder? Entries will be unassigned.",
     "importPasscodePrompt": "Enter passcode of the backup file"
   },
+  "qr": {
+    "title": "Scan QR Code",
+    "scan": "Scan QR code",
+    "detecting": "Checking camera support…",
+    "scanHint": "Point the QR code at the frame",
+    "uploadHint": "Your browser doesn't support live scanning.",
+    "uploadHintSub": "Take a photo of the QR code and upload it, or paste the secret key manually.",
+    "uploadImage": "Upload QR image",
+    "found": "QR code found!",
+    "useSecret": "Use this secret",
+    "processing": "Scanning image…",
+    "notFound": "No QR code found. Try a clearer photo with good lighting, or crop tightly around the QR code.",
+    "decodeError": "Could not read the image. Try again.",
+    "notTotp": "QR code doesn't contain a TOTP secret. Make sure it's an Authenticator QR code."
+  },
+  "totp": {
+    "secret": "TOTP Secret (2FA)",
+    "secretPlaceholder": "Paste base32 secret key or otpauth:// URI",
+    "invalidSecret": "Invalid TOTP secret. Must be a base32 string (e.g. JBSWY3DPEHPK3PXP).",
+    "copyCode": "Copy TOTP code",
+    "copied": "Copied!",
+    "currentCode": "InvisiPass code",
+    "verifyLabel": "Code from your authenticator app",
+    "verifyHint": "Open Google Authenticator / Authy for this account and enter the 6-digit code to confirm sync",
+    "verifyRequired": "Enter the code from your authenticator app (Google Authenticator, Authy…) to confirm.",
+    "verifyFailed": "Code does not match. Make sure you scanned the correct QR code and try again."
+  },
   "common": {
     "cancel": "Cancel",
     "confirm": "Confirm",
@@ -128,6 +155,7 @@
     "minutes": "minutes",
     "seconds": "seconds",
     "never": "Never",
+    "clear": "Clear",
     "backToSettings": "Back to Settings"
   },
   "static": {

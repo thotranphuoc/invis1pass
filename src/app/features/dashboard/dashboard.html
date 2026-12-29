@@ -97,6 +97,32 @@
               @if (getFolderName(entry.folderId)) { · {{ getFolderName(entry.folderId) }} }
             </span>
             <span class="password">{{ revealedId() === entry.id ? entry.password : '••••••••' }}</span>
+            @if (entry.totpSecret && totpCodes().get(entry.id)) {
+              <div class="totp-row">
+                <svg class="totp-ring" viewBox="0 0 36 36" aria-hidden="true">
+                  <circle class="totp-ring-bg" cx="18" cy="18" r="15.9"/>
+                  <circle
+                    class="totp-ring-fill"
+                    cx="18" cy="18" r="15.9"
+                    [style.stroke-dasharray]="(totpRemaining() / totpSvc.stepSeconds * 100) + ' 100'"
+                  />
+                </svg>
+                <span class="totp-code" [class.totp-expiring]="totpRemaining() <= 5">
+                  {{ totpCodes().get(entry.id) }}
+                </span>
+                <button
+                  class="totp-copy-btn"
+                  [class.totp-copied]="copiedTotpId() === entry.id"
+                  (click)="copyTotp(entry)"
+                  [matTooltip]="(copiedTotpId() === entry.id ? 'totp.copied' : 'totp.copyCode') | translate"
+                  type="button"
+                  aria-label="Copy TOTP code"
+                >
+                  <mat-icon>{{ copiedTotpId() === entry.id ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+                <span class="totp-remaining">{{ totpRemaining() }}s</span>
+              </div>
+            }
           </div>
           <div class="entry-actions">
             @if (entry.url) {

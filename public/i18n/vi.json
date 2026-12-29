@@ -120,6 +120,33 @@
     "deleteFolderConfirm": "Xóa thư mục này? Các mục sẽ không còn thuộc thư mục.",
     "importPasscodePrompt": "Nhập mã bảo vệ của file sao lưu"
   },
+  "qr": {
+    "title": "Quét mã QR",
+    "scan": "Quét mã QR",
+    "detecting": "Đang kiểm tra hỗ trợ camera…",
+    "scanHint": "Hướng mã QR vào khung hình",
+    "uploadHint": "Trình duyệt của bạn không hỗ trợ quét trực tiếp.",
+    "uploadHintSub": "Chụp ảnh mã QR rồi upload, hoặc paste secret key thủ công.",
+    "uploadImage": "Upload ảnh QR",
+    "found": "Đã tìm thấy mã QR!",
+    "useSecret": "Dùng secret này",
+    "processing": "Đang quét ảnh…",
+    "notFound": "Không tìm thấy mã QR. Thử chụp ảnh rõ hơn với đủ ánh sáng, hoặc crop sát vào mã QR.",
+    "decodeError": "Không đọc được ảnh. Thử lại.",
+    "notTotp": "Mã QR không chứa TOTP secret. Hãy đảm bảo đây là mã QR của Authenticator."
+  },
+  "totp": {
+    "secret": "TOTP Secret (2FA)",
+    "secretPlaceholder": "Dán base32 secret key hoặc otpauth:// URI",
+    "invalidSecret": "TOTP secret không hợp lệ. Phải là chuỗi base32 (vd: JBSWY3DPEHPK3PXP).",
+    "copyCode": "Sao chép mã TOTP",
+    "copied": "Đã sao chép!",
+    "currentCode": "Mã InvisiPass tạo",
+    "verifyLabel": "Mã từ ứng dụng xác thực của bạn",
+    "verifyHint": "Mở Google Authenticator / Authy cho tài khoản này và nhập mã 6 số để xác nhận đồng bộ đúng",
+    "verifyRequired": "Nhập mã từ ứng dụng xác thực (Google Authenticator, Authy…) của bạn để xác nhận.",
+    "verifyFailed": "Mã không khớp. Đảm bảo bạn đã quét đúng mã QR và thử lại."
+  },
   "common": {
     "cancel": "Hủy",
     "confirm": "Xác nhận",
@@ -128,6 +155,7 @@
     "minutes": "phút",
     "seconds": "giây",
     "never": "Không bao giờ",
+    "clear": "Xóa",
     "backToSettings": "Quay lại Cài đặt"
   },
   "static": {

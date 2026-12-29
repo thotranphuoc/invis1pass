@@ -255,6 +255,93 @@
       color: var(--ml-text-muted);
     }
 
+    // --- TOTP row ---
+    .totp-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+
+      // When expiring, ring turns red too
+      &:has(.totp-expiring) .totp-ring-fill {
+        stroke: #f44336;
+      }
+    }
+
+    .totp-ring {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transform: rotate(-90deg);
+
+      .totp-ring-bg {
+        fill: none;
+        stroke: var(--ml-border);
+        stroke-width: 3;
+      }
+
+      .totp-ring-fill {
+        fill: none;
+        stroke: var(--ml-primary);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 100 100;
+        transition: stroke-dasharray 0.9s linear, stroke 0.3s;
+      }
+    }
+
+    .totp-code {
+      font-family: ui-monospace, 'SF Mono', monospace;
+      font-size: var(--ml-text-base);
+      font-weight: var(--ml-weight-bold);
+      letter-spacing: 0.18em;
+      color: var(--ml-primary);
+
+      &.totp-expiring {
+        color: #f44336;
+        animation: totp-blink 0.6s ease-in-out infinite alternate;
+      }
+    }
+
+    .totp-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+      color: var(--ml-text-muted);
+      transition: background var(--ml-transition-fast), color var(--ml-transition-fast), transform var(--ml-transition-fast);
+      flex-shrink: 0;
+      padding: 0;
+
+      mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+      }
+
+      &:hover {
+        background: color-mix(in srgb, var(--ml-primary) 10%, transparent);
+        color: var(--ml-primary);
+      }
+
+      &.totp-copied {
+        color: var(--ml-success, #059669);
+        background: color-mix(in srgb, var(--ml-success, #059669) 10%, transparent);
+        transform: scale(1.1);
+      }
+    }
+
+    .totp-remaining {
+      font-size: var(--ml-text-xs);
+      color: var(--ml-text-muted);
+      min-width: 2rem;
+    }
   }
 
   .entry-actions {
@@ -290,6 +377,11 @@
       }
     }
   }
+}
+
+@keyframes totp-blink {
+  from { opacity: 1; }
+  to   { opacity: 0.45; }
 }
 
 @keyframes copy-pop {

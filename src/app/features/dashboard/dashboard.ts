@@ -28,6 +28,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { I18nService } from '../../core/services/i18n.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { TotpService } from '../../core/services/totp.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -59,6 +60,7 @@ export class Dashboard implements OnDestroy {
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
   private readonly settings = inject(SettingsService);
+  readonly totpSvc = inject(TotpService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -69,6 +71,12 @@ export class Dashboard implements OnDestroy {
   readonly copiedUsernameId = signal<string | null>(null);
   readonly clipboardCountdown = signal<number>(0);
   private clipboardTimer: ReturnType<typeof setInterval> | null = null;
+
+  // TOTP: tick every second to keep codes fresh
+  readonly totpCodes = signal<Map<string, string>>(new Map());
+  readonly totpRemaining = signal<number>(this.totpSvc.remainingSeconds());
+  readonly copiedTotpId = signal<string | null>(null);
+  private totpTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly entries = this.vault.entries;
   readonly folders = this.vault.folders;
@@ -84,10 +92,39 @@ export class Dashboard implements OnDestroy {
         });
       }
     });
+
+    // Refresh TOTP codes when entries change
+    effect(() => {
+      const entries = this.entries();
+      this.refreshTotpCodes(entries);
+    });
+
+    // Tick every second: update remaining + refresh codes on window boundary
+    this.totpTimer = setInterval(() => {
+      const rem = this.totpSvc.remainingSeconds();
+      this.totpRemaining.set(rem);
+      // Refresh codes at the start of every 30-second window
+      if (rem === this.totpSvc.stepSeconds) {
+        this.refreshTotpCodes(this.entries());
+      }
+    }, 1000);
   }
 
   ngOnDestroy(): void {
+    if (this.totpTimer) clearInterval(this.totpTimer);
     if (this.clipboardTimer) clearInterval(this.clipboardTimer);
+  }
+
+  private refreshTotpCodes(entries: { id: string; totpSecret?: string }[]): void {
+    const hasTotpEntries = entries.some((e) => !!e.totpSecret);
+    if (!hasTotpEntries) return;
+    const newMap = new Map<string, string>();
+    const promises = entries
+      .filter((e) => !!e.totpSecret)
+      .map((e) =>
+        this.totpSvc.generate(e.totpSecret!).then((code) => newMap.set(e.id, code)).catch(() => {})
+      );
+    Promise.all(promises).then(() => this.totpCodes.set(new Map(newMap)));
   }
 
   readonly filteredEntries = computed(() => {
@@ -189,6 +226,14 @@ export class Dashboard implements OnDestroy {
       // "never" mode — just show check icon briefly
       setTimeout(() => this.copiedId.set(null), 2000);
     }
+  }
+
+  async copyTotp(entry: VaultEntry): Promise<void> {
+    const code = this.totpCodes().get(entry.id);
+    if (!code) return;
+    await navigator.clipboard.writeText(code);
+    this.copiedTotpId.set(entry.id);
+    setTimeout(() => this.copiedTotpId.set(null), 2000);
   }
 
   async deleteEntry(entry: VaultEntry): Promise<void> {

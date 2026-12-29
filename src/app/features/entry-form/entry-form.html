@@ -92,6 +92,61 @@
       <textarea matInput [ngModel]="notes()" (ngModelChange)="notes.set($event)" name="notes" rows="3"></textarea>
     </mat-form-field>
 
+    <!-- TOTP secret -->
+    <div class="totp-field-wrap">
+      <mat-form-field appearance="outline" class="totp-field">
+        <mat-label>{{ 'totp.secret' | translate }}</mat-label>
+        <input
+          matInput
+          [ngModel]="totpSecret()"
+          (ngModelChange)="totpSecret.set($event); totpError.set('')"
+          name="totpSecret"
+          autocomplete="off"
+          placeholder="{{ 'totp.secretPlaceholder' | translate }}"
+        />
+        @if (totpSecret()) {
+          <button mat-icon-button matSuffix type="button" (click)="totpSecret.set(''); totpError.set('')" [matTooltip]="'common.clear' | translate">
+            <mat-icon>clear</mat-icon>
+          </button>
+        }
+      </mat-form-field>
+      <button
+        mat-icon-button
+        type="button"
+        class="qr-scan-btn"
+        (click)="scanQr()"
+        [matTooltip]="'qr.scan' | translate"
+      >
+        <mat-icon>qr_code_scanner</mat-icon>
+      </button>
+    </div>
+    @if (totpError()) {
+      <p class="totp-error">{{ totpError() | translate }}</p>
+    }
+
+    @if (totpSecretValid()) {
+      <!-- Live TOTP preview -->
+      <div class="totp-preview-box">
+        <div class="totp-preview-left">
+          <span class="totp-preview-label">{{ 'totp.currentCode' | translate }}</span>
+          <span class="totp-preview-code" [class.totp-expiring]="totpRemaining() <= 5">
+            {{ totpPreview() }}
+          </span>
+        </div>
+        <div class="totp-preview-right">
+          <svg class="totp-preview-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-bg" cx="18" cy="18" r="15.9"/>
+            <circle class="ring-fill" cx="18" cy="18" r="15.9"
+              [class.ring-expiring]="totpRemaining() <= 5"
+              [style.stroke-dasharray]="(totpRemaining() / 30 * 100) + ' 100'"
+            />
+          </svg>
+          <span class="totp-preview-remaining">{{ totpRemaining() }}s</span>
+        </div>
+      </div>
+
+    }
+
     <div class="actions">
       <button mat-button type="button" (click)="back()">{{ 'common.back' | translate }}</button>
       <button mat-flat-button color="primary" type="submit">{{ 'entry.save' | translate }}</button>

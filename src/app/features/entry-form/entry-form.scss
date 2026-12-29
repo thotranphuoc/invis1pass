@@ -122,6 +122,125 @@
       }
     }
 
+    .totp-field-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.25rem;
+
+      .totp-field {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .qr-scan-btn {
+        margin-top: 0.5rem;
+        flex-shrink: 0;
+        color: var(--ml-primary);
+
+        &:hover {
+          background: color-mix(in srgb, var(--ml-primary) 10%, transparent);
+        }
+      }
+    }
+
+    .totp-error {
+      color: var(--ml-error);
+      margin: -0.25rem 0 0;
+      font-size: var(--ml-text-sm);
+    }
+
+    // Live TOTP preview box
+    .totp-preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--ml-radius);
+      border: 1px solid color-mix(in srgb, var(--ml-primary) 30%, var(--ml-border));
+      background: color-mix(in srgb, var(--ml-primary) 5%, var(--ml-bg));
+      margin-bottom: 0.25rem;
+
+      .totp-preview-left {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+
+      .totp-preview-label {
+        font-size: var(--ml-text-xs);
+        color: var(--ml-text-muted);
+        font-weight: var(--ml-weight-medium);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .totp-preview-code {
+        font-family: ui-monospace, 'SF Mono', monospace;
+        font-size: 1.75rem;
+        font-weight: var(--ml-weight-bold);
+        letter-spacing: 0.2em;
+        color: var(--ml-primary);
+        line-height: 1;
+
+        &.totp-expiring {
+          color: #f44336;
+          animation: totp-blink 0.6s ease-in-out infinite alternate;
+        }
+      }
+
+      .totp-preview-right {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.2rem;
+      }
+
+      .totp-preview-ring {
+        width: 36px;
+        height: 36px;
+        transform: rotate(-90deg);
+
+        .ring-bg {
+          fill: none;
+          stroke: var(--ml-border);
+          stroke-width: 3;
+        }
+
+        .ring-fill {
+          fill: none;
+          stroke: var(--ml-primary);
+          stroke-width: 3;
+          stroke-linecap: round;
+          stroke-dasharray: 100 100;
+          transition: stroke-dasharray 0.9s linear, stroke 0.3s;
+
+          &.ring-expiring { stroke: #f44336; }
+        }
+      }
+
+      .totp-preview-remaining {
+        font-size: var(--ml-text-xs);
+        color: var(--ml-text-muted);
+        font-weight: var(--ml-weight-medium);
+      }
+    }
+
+    .totp-verify-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .totp-verify-field {
+      width: 100%;
+    }
+
+    @keyframes totp-blink {
+      from { opacity: 1; }
+      to   { opacity: 0.45; }
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;

@@ -7,5 +7,6 @@ export interface VaultEntry {
   createdAt: number;
   folderId?: string;
   tags?: string[];
+  totpSecret?: string; // base32 TOTP secret — encrypted inside vault blob
   notes?: string;
 }

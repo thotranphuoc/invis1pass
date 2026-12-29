@@ -36,7 +36,10 @@
             "stylePreprocessorOptions": {
               "includePaths": ["node_modules"]
             },
-            "serviceWorker": "ngsw-config.json"
+            "serviceWorker": "ngsw-config.json",
+            "allowedCommonJsDependencies": [
+              "jsqr"
+            ]
           },
           "configurations": {
             "production": {
