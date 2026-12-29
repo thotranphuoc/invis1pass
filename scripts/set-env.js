@@ -3,7 +3,7 @@
 //
 // Usage:
 //   node scripts/set-env.js              → writes both environment.ts and environment.prod.ts
-//   node scripts/set-env.js --prod-only  → writes environment.prod.ts only (used in Vercel CI)
+//   node scripts/set-env.js --prod-only  → writes environment.prod.ts, and environment.ts only if missing (used in Vercel CI)
 
 const fs = require('fs');
 const path = require('path');
@@ -53,8 +53,10 @@ const prodContent = `export const environment = {
 };
 `;
 
-if (!prodOnly) {
-  fs.writeFileSync(path.join(envDir, 'environment.ts'), devContent);
+// A production build imports environment.ts before replacing it, so a clean clone needs it too
+const devFile = path.join(envDir, 'environment.ts');
+if (!prodOnly || !fs.existsSync(devFile)) {
+  fs.writeFileSync(devFile, devContent);
   console.log('[set-env] Written: src/environments/environment.ts');
 }
 
