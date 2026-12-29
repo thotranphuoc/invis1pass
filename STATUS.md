@@ -9,15 +9,17 @@ App đã có đủ các màn hình chính. Đang đưa quy trình làm việc c�
 
 ## Đã xong (gần đây)
 
+- Mở khóa sinh trắc bằng WebAuthn PRF, xem D-003 (2026-12-29)
+- Sửa các lỗi do rà soát code tìm ra, cập nhật Angular 21.2.28 (2026-12-29)
 - Chống mất dữ liệu khi lưu vault, xem D-002 (2026-12-29)
 - Áp dụng template v1.5.0 (2026-12-29)
-- Sao lưu vault qua email: migration và Edge Function (deploy 2026-10-05, xem [docs/EMAIL_BACKUP.md](docs/EMAIL_BACKUP.md))
+- Sao lưu vault qua email (deploy 2026-10-05, cập nhật 2026-12-29, xem [docs/EMAIL_BACKUP.md](docs/EMAIL_BACKUP.md))
 
 ## Đang làm
 
 | Việc | Người phụ trách | Nhánh / PR | Trạng thái |
 | --- | --- | --- | --- |
-| Đưa các tính năng đang chỉ có ở máy lên GitHub | (cần xác nhận) | `feat/vault-upgrade` | đã commit, chưa push |
+| Đưa các tính năng đang chỉ có ở máy lên GitHub | chủ dự án | `feat/vault-upgrade` | chờ PR và gộp |
 
 ## Bị chặn
 
@@ -25,10 +27,8 @@ Không có.
 
 ## Bước tiếp theo
 
-1. Thử lưu vault từ hai thiết bị với Supabase thật, rồi push và mở PR cho `feat/vault-upgrade`.
-2. Xử lý phần còn lại của kết quả rà soát code ngày 2026-12-29.
-3. Cập nhật Angular lên bản vá mới nhất (`npm audit`).
-4. Thêm SQL và RLS của bảng `user_settings` vào repo.
+1. Gộp `feat/vault-upgrade`; Vercel tự deploy production từ `main`.
+2. Thêm SQL và RLS của bảng `user_settings` vào repo.
 
 ## Liên kết
 
