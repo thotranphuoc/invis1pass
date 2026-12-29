@@ -326,16 +326,21 @@ export class VaultStateService {
       if (version) {
         s.version = version;
         s.synced = sent;
-        // Locked while this save was running: the copy kept for later is on the server now
-        if (s.latest === sent && this.unsaved?.session === s.id) this.unsaved = null;
+        this.dropSavedCopy(s);
         return;
       }
       const row = await this.vaultApi.getVault();
       if (!row) throw new Error('Vault not found');
       if (row.salt !== s.salt) throw new VaultSaveError('vault.passcodeChangedElsewhere');
       await this.pull(s, row, s.key);
+      this.dropSavedCopy(s);
     }
     throw new Error('Vault is being saved by another device');
+  }
+
+  /** Locked while a save was running: forget the copy kept for later once the server has it all. */
+  private dropSavedCopy(s: VaultSession): void {
+    if (s.latest === s.synced && this.unsaved?.session === s.id) this.unsaved = null;
   }
 
   /** Merge a newer server row into the session. */

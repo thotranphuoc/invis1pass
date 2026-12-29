@@ -20,18 +20,18 @@ export class SignOutService {
   /** Lock and sign out. Asks first when changes have not reached the server: they would be lost. */
   async signOut(): Promise<void> {
     if (this.vault.hasPendingChanges() && !(await this.confirmLoss())) return;
+    // Lock first: the request may take long. Unsaved changes stay in memory, encrypted.
+    if (this.vault.isUnlocked()) await this.vault.autoLock(this.router.url);
     if (await this.auth.signOut()) {
       this.vault.lock();
       await this.router.navigate(['/login']);
       return;
     }
-    // Still signed in: keep unsaved changes, otherwise at least lock the vault
+    // Still signed in: unlocking brings everything back
     this.snackBar.open(this.i18n.translate('auth.signOutFailed'), this.i18n.translate('common.ok'), {
       duration: 8000,
       panelClass: 'snack-error',
     });
-    if (this.vault.hasPendingChanges()) return;
-    this.vault.lock();
     await this.router.navigate(['/passcode']);
   }
 

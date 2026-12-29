@@ -63,8 +63,12 @@ export class AuthService implements OnDestroy {
 
   /** Returns false when the server could not be reached: the user is then still signed in. */
   async signOut(): Promise<boolean> {
-    const { error } = await this.supabase.supabase.auth.signOut();
-    return !error;
+    try {
+      const { error } = await this.supabase.supabase.auth.signOut();
+      return !error;
+    } catch {
+      return false;
+    }
   }
 
   private getRedirectUrl(path: string): string {

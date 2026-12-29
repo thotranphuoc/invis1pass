@@ -175,6 +175,16 @@ describe('saving the vault', () => {
       expect(a.titles()).toEqual(['B']);
     });
 
+    it('keeps no copy when the save ends while the vault is locking', async () => {
+      const release = server.holdWrites();
+      const saving = a.vault.addEntry(newEntry('A'));
+      await vi.waitFor(() => expect(server.heldWrites).toBe(1));
+      const locking = a.vault.autoLock('/dashboard');
+      release();
+      await Promise.all([saving, locking]);
+      expect(a.vault.hasPendingChanges()).toBe(false);
+    });
+
     it('says so when offline changes cannot be read after the passcode changed elsewhere', async () => {
       server.offline = true;
       await a.vault.addEntry(newEntry('A'));

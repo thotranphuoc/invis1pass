@@ -13,6 +13,8 @@ describe('SignOutService', () => {
   let answer: boolean | undefined;
   const lock = vi.fn();
   let reachable: boolean;
+  let unlocked: boolean;
+  const autoLock = vi.fn(async () => {});
   const authSignOut = vi.fn(async () => reachable);
   const snack = vi.fn();
   const navigate = vi.fn(async () => true);
@@ -21,12 +23,13 @@ describe('SignOutService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     reachable = true;
+    unlocked = true;
     TestBed.configureTestingModule({
       providers: [
-        { provide: VaultStateService, useValue: { lock, hasPendingChanges: () => pending } },
+        { provide: VaultStateService, useValue: { lock, autoLock, isUnlocked: () => unlocked, hasPendingChanges: () => pending } },
         { provide: AuthService, useValue: { signOut: authSignOut } },
         { provide: MatDialog, useValue: { open } },
-        { provide: Router, useValue: { navigate } },
+        { provide: Router, useValue: { navigate, url: '/dashboard' } },
         { provide: MatSnackBar, useValue: { open: snack } },
       ],
     });
@@ -48,22 +51,37 @@ describe('SignOutService', () => {
     expect(authSignOut).not.toHaveBeenCalled();
   });
 
-  it('keeps unsaved changes when the server cannot be reached', async () => {
+  it('locks before waiting for the server', async () => {
+    pending = false;
+    let locked = false;
+    autoLock.mockImplementationOnce(async () => void (locked = true));
+    authSignOut.mockImplementationOnce(async () => {
+      expect(locked).toBe(true);
+      return true;
+    });
+    await TestBed.inject(SignOutService).signOut();
+    expect(authSignOut).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('does not pretend to sign out, nor forget changes, when the server cannot be reached', async () => {
     pending = true;
     answer = true;
     reachable = false;
     await TestBed.inject(SignOutService).signOut();
     expect(snack).toHaveBeenCalledOnce();
+    expect(autoLock).toHaveBeenCalledOnce();
     expect(lock).not.toHaveBeenCalled();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/passcode']);
   });
 
-  it('locks a saved vault but does not pretend to sign out when the server cannot be reached', async () => {
+  it('keeps the draft of an earlier auto-lock when already locked', async () => {
     pending = false;
+    unlocked = false;
     reachable = false;
     await TestBed.inject(SignOutService).signOut();
-    expect(lock).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/passcode']);
+    expect(autoLock).not.toHaveBeenCalled();
+    expect(lock).not.toHaveBeenCalled();
   });
 
   it('signs out after the user accepts', async () => {
